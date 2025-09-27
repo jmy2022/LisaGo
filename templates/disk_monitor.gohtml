@@ -1,0 +1,195 @@
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800 mb-4">磁盘空间监控</h1>
+        <p class="text-gray-600">监控 WORK_PATH 所在磁盘的空间使用情况</p>
+    </div>
+
+    <!-- WORK_PATH 磁盘信息卡片 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- 磁盘使用率卡片 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">WORK_PATH 磁盘使用率</h3>
+                <span id="disk-status" class="px-3 py-1 rounded-full text-sm font-medium"></span>
+            </div>
+            <div class="mb-4">
+                <div class="flex justify-between text-sm text-gray-600 mb-2">
+                    <span>使用率</span>
+                    <span id="disk-usage-text">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3">
+                    <div id="disk-usage-bar" class="h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-4 text-sm">
+                <div>
+                    <div class="text-gray-500">总容量</div>
+                    <div id="disk-total" class="font-semibold">0 GB</div>
+                </div>
+                <div>
+                    <div class="text-gray-500">已使用</div>
+                    <div id="disk-used" class="font-semibold">0 GB</div>
+                </div>
+                <div>
+                    <div class="text-gray-500">可用空间</div>
+                    <div id="disk-free" class="font-semibold">0 GB</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 磁盘详细信息卡片 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">磁盘详细信息</h3>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">路径:</span>
+                    <span id="disk-path" class="font-mono text-sm">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">挂载点:</span>
+                    <span id="disk-mount-point" class="font-mono text-sm">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">文件系统:</span>
+                    <span id="disk-file-system" class="font-mono text-sm">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">状态:</span>
+                    <span id="disk-status-text" class="font-semibold">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 系统整体磁盘信息 -->
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">系统磁盘信息</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-gray-50 rounded-lg p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-gray-600">系统磁盘</span>
+                    <span id="system-disk-usage" class="text-sm font-medium">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2 mb-2">
+                    <div id="system-disk-bar" class="h-2 bg-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div class="text-xs text-gray-500">
+                    <span id="system-disk-used">0 GB</span> / <span id="system-disk-total">0 GB</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 实时更新信息 -->
+    <div class="mt-6 bg-blue-50 rounded-lg p-4">
+        <div class="flex items-center">
+            <div class="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></div>
+            <span class="text-sm text-blue-700">实时监控中 - 每30秒自动更新</span>
+        </div>
+        <div class="mt-2 text-xs text-blue-600">
+            最后更新: <span id="last-update">-</span>
+        </div>
+    </div>
+</div>
+
+<script>
+// 格式化字节为可读格式
+function formatBytes(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+// 更新磁盘状态样式
+function updateDiskStatus(usage, status) {
+    const statusElement = document.getElementById('disk-status');
+    const statusTextElement = document.getElementById('disk-status-text');
+    
+    statusElement.className = 'px-3 py-1 rounded-full text-sm font-medium';
+    statusTextElement.className = 'font-semibold';
+    
+    if (status === 'critical') {
+        statusElement.className += ' bg-red-100 text-red-800';
+        statusTextElement.className += ' text-red-600';
+        statusTextElement.textContent = '严重警告';
+    } else if (status === 'warning') {
+        statusElement.className += ' bg-yellow-100 text-yellow-800';
+        statusTextElement.className += ' text-yellow-600';
+        statusTextElement.textContent = '警告';
+    } else {
+        statusElement.className += ' bg-green-100 text-green-800';
+        statusTextElement.className += ' text-green-600';
+        statusTextElement.textContent = '正常';
+    }
+}
+
+// 更新进度条颜色
+function updateProgressBarColor(usage, barElement) {
+    barElement.className = 'h-3 rounded-full transition-all duration-300';
+    if (usage > 90) {
+        barElement.className += ' bg-red-500';
+    } else if (usage > 80) {
+        barElement.className += ' bg-yellow-500';
+    } else {
+        barElement.className += ' bg-green-500';
+    }
+}
+
+// 更新磁盘信息
+function updateDiskInfo(data) {
+    const workPathDisk = data.work_path_disk;
+    const systemDisk = data.disk;
+    
+    // 更新 WORK_PATH 磁盘信息
+    if (workPathDisk) {
+        document.getElementById('disk-usage-text').textContent = workPathDisk.usage.toFixed(1) + '%';
+        document.getElementById('disk-usage-bar').style.width = workPathDisk.usage + '%';
+        document.getElementById('disk-total').textContent = formatBytes(workPathDisk.total);
+        document.getElementById('disk-used').textContent = formatBytes(workPathDisk.used);
+        document.getElementById('disk-free').textContent = formatBytes(workPathDisk.free);
+        document.getElementById('disk-path').textContent = workPathDisk.path;
+        document.getElementById('disk-mount-point').textContent = workPathDisk.mount_point || '-';
+        document.getElementById('disk-file-system').textContent = workPathDisk.file_system || '-';
+        
+        updateDiskStatus(workPathDisk.usage, workPathDisk.status);
+        updateProgressBarColor(workPathDisk.usage, document.getElementById('disk-usage-bar'));
+    }
+    
+    // 更新系统磁盘信息
+    if (systemDisk) {
+        document.getElementById('system-disk-usage').textContent = systemDisk.usage.toFixed(1) + '%';
+        document.getElementById('system-disk-bar').style.width = systemDisk.usage + '%';
+        document.getElementById('system-disk-used').textContent = formatBytes(systemDisk.used);
+        document.getElementById('system-disk-total').textContent = formatBytes(systemDisk.total);
+    }
+    
+    // 更新时间戳
+    document.getElementById('last-update').textContent = data.updated_at;
+}
+
+// 获取系统信息
+async function fetchSystemInfo() {
+    try {
+        const response = await fetch('/api/sysinfo');
+        const result = await response.json();
+        
+        if (result.success) {
+            updateDiskInfo(result.data);
+        } else {
+            console.error('获取系统信息失败:', result);
+        }
+    } catch (error) {
+        console.error('请求系统信息时出错:', error);
+    }
+}
+
+// 页面加载时获取一次数据
+document.addEventListener('DOMContentLoaded', function() {
+    fetchSystemInfo();
+    
+    // 每30秒自动更新
+    setInterval(fetchSystemInfo, 30000);
+});
+</script>

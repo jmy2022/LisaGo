@@ -1,0 +1,428 @@
+<div class="container mx-auto p-4">
+    <!-- 页面标题 -->
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">AI处理中</h1>
+            <p class="text-sm text-gray-500 mt-1">显示处理中、失败和最近1天内成功的视频</p>
+        </div>
+        <div class="flex gap-2">
+            <button type="button" class="btn btn-primary" onclick="refreshData()">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                刷新
+            </button>
+        </div>
+    </div>
+
+    <!-- 筛选器 -->
+    <div class="card bg-base-100 shadow-lg mb-6">
+        <div class="card-body">
+            <h2 class="card-title text-primary">筛选条件</h2>
+            <form id="filterForm" method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="form-control">
+                    <label for="status" class="label">
+                        <span class="label-text">处理状态</span>
+                    </label>
+                    <select class="select select-bordered w-full" id="status" name="status">
+                        <option value="">全部状态</option>
+                        {{range $key, $value := .statusOptions}}
+                        <option value="{{$key}}" {{if eq $.status $key}}selected{{end}}>{{$value}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">&nbsp;</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            筛选
+                        </button>
+                        <a href="/admin/ai-processed" class="btn btn-ghost">
+                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                            清除
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 统计信息 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+        <div class="stat bg-base-100 shadow-lg rounded-lg">
+            <div class="stat-figure text-primary">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+            </div>
+            <div class="stat-title">总处理任务</div>
+            <div class="stat-value text-primary">{{.total}}</div>
+        </div>
+
+        <div class="stat bg-base-100 shadow-lg rounded-lg">
+            <div class="stat-figure text-warning">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+            </div>
+            <div class="stat-title">处理中</div>
+            <div class="stat-value text-warning" id="processingCount">-</div>
+        </div>
+
+        <div class="stat bg-base-100 shadow-lg rounded-lg">
+            <div class="stat-figure text-success">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+            <div class="stat-title">已完成</div>
+            <div class="stat-value text-success" id="completedCount">-</div>
+        </div>
+
+        <div class="stat bg-base-100 shadow-lg rounded-lg">
+            <div class="stat-figure text-error">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                </svg>
+            </div>
+            <div class="stat-title">失败</div>
+            <div class="stat-value text-error" id="failedCount">-</div>
+        </div>
+    </div>
+
+    <!-- 视频列表 -->
+    <div class="card bg-base-100 shadow-lg">
+        <div class="card-body">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="card-title text-primary">处理中的视频</h2>
+                <div class="dropdown dropdown-end">
+                    <label tabindex="0" class="btn btn-ghost btn-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+                        </svg>
+                    </label>
+                    <ul tabindex="0" class="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-52">
+                        <li><a onclick="refreshData()">刷新数据</a></li>
+                        <li><a onclick="exportData()">导出数据</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            {{if .videos}}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="videoGrid">
+                {{range .videos}}
+                <div class="card bg-base-100 shadow-lg hover:shadow-xl transition-shadow">
+                    <figure class="relative">
+                        <img src="{{.ThumbUrl}}" alt="{{.Title}}" class="w-full h-48 object-cover">
+                        <div class="absolute top-2 right-2">
+                            <span class="{{getStatusBadgeClass .Status}}">{{getStatusDescription .Status}}</span>
+                        </div>
+                    </figure>
+                    <div class="card-body">
+                        <h3 class="card-title text-sm truncate" title="{{.Title}}">{{.Title}}</h3>
+                        <div class="text-sm text-gray-500 space-y-1">
+                            <div class="flex items-center">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5a2 2 0 012-2h4a2 2 0 012 2v6H8V5z"></path>
+                                </svg>
+                                {{.Category.Name}}
+                            </div>
+                            <div class="flex items-center">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                {{formatDateTime .UpdatedAt}}
+                            </div>
+                        </div>
+                        
+                        {{if .ProcessingTimes}}
+                        <div class="mt-2 space-y-1">
+                            {{range $key, $value := .ProcessingTimes}}
+                            <div class="text-xs text-gray-400 flex items-center">
+                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                                {{$key}}: {{$value}}
+                            </div>
+                            {{end}}
+                        </div>
+                        {{end}}
+                        
+                        {{if .Error}}
+                        <div class="alert alert-error mt-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                            </svg>
+                            <span class="text-xs">{{.Error}}</span>
+                        </div>
+                        {{end}}
+                    </div>
+                    <div class="card-actions justify-end p-4">
+                        <div class="btn-group">
+                            <a href="/admin/video/detail/{{.ID}}" class="btn btn-sm btn-outline">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                                查看
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline" onclick="checkStatus('{{.ID}}')">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                </svg>
+                                检查
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+
+            <!-- 分页 -->
+            {{if gt .totalPages 1}}
+            <div class="flex justify-center mt-6">
+                <div class="join">
+                    {{if gt .currentPage 1}}
+                    <a href="?page={{subtract .currentPage 1}}{{if .status}}&status={{.status}}{{end}}" class="join-item btn">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                    </a>
+                    {{end}}
+
+                    {{range $i := sequence 1 .totalPages}}
+                    <a href="?page={{$i}}{{if $.status}}&status={{$.status}}{{end}}" 
+                       class="join-item btn {{if eq $i $.currentPage}}btn-active{{end}}">{{$i}}</a>
+                    {{end}}
+
+                    {{if lt .currentPage .totalPages}}
+                    <a href="?page={{add .currentPage 1}}{{if .status}}&status={{.status}}{{end}}" class="join-item btn">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </a>
+                    {{end}}
+                </div>
+            </div>
+            {{end}}
+            {{else}}
+            <div class="text-center py-12">
+                <svg class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                </svg>
+                <h3 class="text-lg font-medium text-gray-500 mb-2">暂无处理中的视频</h3>
+                <p class="text-gray-400">当前没有Azure处理中的视频任务</p>
+            </div>
+            {{end}}
+        </div>
+    </div>
+</div>
+
+<!-- 状态检查模态框 -->
+<dialog id="statusModal" class="modal">
+    <div class="modal-box">
+        <h3 class="font-bold text-lg mb-4">检查处理状态</h3>
+        <div id="statusModalBody">
+            <div class="text-center">
+                <span class="loading loading-spinner loading-lg text-primary"></span>
+                <p class="mt-4">正在检查Azure处理状态...</p>
+            </div>
+        </div>
+        <div class="modal-action">
+            <form method="dialog">
+                <button class="btn">关闭</button>
+            </form>
+        </div>
+    </div>
+</dialog>
+
+<script>
+// 页面加载完成后执行
+document.addEventListener('DOMContentLoaded', function() {
+    // 加载统计数据
+    loadStatistics();
+    
+    // 设置自动刷新
+    setInterval(function() {
+        loadStatistics();
+    }, 30000); // 每30秒刷新一次
+});
+
+// 刷新数据
+function refreshData() {
+    location.reload();
+}
+
+// 加载统计数据
+function loadStatistics() {
+    fetch('/admin/api/ai-processed?limit=1000')
+        .then(response => response.json())
+        .then(data => {
+            const videos = data.data;
+            let processingCount = 0;
+            let completedCount = 0;
+            let failedCount = 0;
+
+            videos.forEach(video => {
+                switch(video.status) {
+                    case 'Running':
+                    case 'ProcessingData':
+                        processingCount++;
+                        break;
+                    case 'Succeeded':
+                    case 'Completed':
+                        completedCount++;
+                        break;
+                    case 'Failed':
+                        failedCount++;
+                        break;
+                }
+            });
+
+            document.getElementById('processingCount').textContent = processingCount;
+            document.getElementById('completedCount').textContent = completedCount;
+            document.getElementById('failedCount').textContent = failedCount;
+        })
+        .catch(error => {
+            console.error('加载统计数据失败:', error);
+        });
+}
+
+// 检查单个视频状态
+function checkStatus(videoId) {
+    const modal = document.getElementById('statusModal');
+    modal.showModal();
+
+    fetch(`/admin/api/video/${videoId}/transcription`)
+        .then(response => response.json())
+        .then(data => {
+            const modalBody = document.getElementById('statusModalBody');
+            if (data.success) {
+                modalBody.innerHTML = `
+                    <div class="alert alert-success mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        <span>状态检查完成</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <strong>当前状态:</strong><br>
+                            <span class="badge ${getStatusBadgeClass(data.status)}">${getStatusDescription(data.status)}</span>
+                        </div>
+                        <div>
+                            <strong>更新时间:</strong><br>
+                            ${new Date().toLocaleString()}
+                        </div>
+                    </div>
+                `;
+            } else {
+                modalBody.innerHTML = `
+                    <div class="alert alert-error mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                        </svg>
+                        <span>状态检查失败: ${data.error || '未知错误'}</span>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            const modalBody = document.getElementById('statusModalBody');
+            modalBody.innerHTML = `
+                <div class="alert alert-error mb-4">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                    </svg>
+                    <span>网络错误: ${error.message}</span>
+                </div>
+            `;
+        });
+}
+
+// 获取状态徽章样式
+function getStatusBadgeClass(status) {
+    const statusClasses = {
+        'NotStarted': 'badge badge-neutral',
+        'Running': 'badge badge-warning',
+        'Succeeded': 'badge badge-info',
+        'ProcessingData': 'badge badge-warning',
+        'Completed': 'badge badge-success',
+        'Failed': 'badge badge-error'
+    };
+    return statusClasses[status] || 'badge badge-neutral';
+}
+
+// 获取状态描述
+function getStatusDescription(status) {
+    const statusDescriptions = {
+        'NotStarted': '未开始',
+        'Running': '处理中',
+        'Succeeded': '转录完成',
+        'ProcessingData': '处理数据中',
+        'Completed': '已完成',
+        'Failed': '失败'
+    };
+    return statusDescriptions[status] || '未知状态';
+}
+
+// 导出数据
+function exportData() {
+    const status = document.getElementById('status').value;
+    let url = '/admin/api/ai-processed?limit=1000';
+    if (status) {
+        url += `&status=${status}`;
+    }
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            const csv = convertToCSV(data.data);
+            downloadCSV(csv, 'ai_processed_videos.csv');
+        })
+        .catch(error => {
+            console.error('导出数据失败:', error);
+            alert('导出数据失败');
+        });
+}
+
+// 转换为CSV格式
+function convertToCSV(data) {
+    const headers = ['ID', '标题', '分类', '状态', '创建时间', '更新时间', '错误信息'];
+    const rows = data.map(item => [
+        item.id,
+        item.title,
+        item.category ? item.category.name : '',
+        item.status,
+        new Date(item.created_at).toLocaleString(),
+        new Date(item.updated_at).toLocaleString(),
+        item.error || ''
+    ]);
+    
+    return [headers, ...rows]
+        .map(row => row.map(cell => `"${cell}"`).join(','))
+        .join('\n');
+}
+
+// 下载CSV文件
+function downloadCSV(csv, filename) {
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+</script>

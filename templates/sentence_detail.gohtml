@@ -1,0 +1,898 @@
+<!-- 统一的配置数据 -->
+<script>
+    window.sentenceConfig = {
+        activeTab: '{{.activeTab}}',
+        sentenceOffset: {{.sentence.Offset}},
+        startTime: {{.startTime}},
+        endTime: {{.endTime}},
+        sentenceDuration: {{.sentence.Duration}} / 1000.0,
+        videoId: '{{.video.ID}}',
+        sentenceId: '{{.sentence.ID}}',
+        channel: {{.channel}},
+        sentenceIndex: {{.sentenceIndex}},
+        // 单词详情数据
+        wordDetails: {{if .wordDetails}}{{json .wordDetails}}{{else}}[]{{end}},
+        // 调试信息
+        hasWordDetails: {{if .wordDetails}}true{{else}}false{{end}},
+        wordDetailsCount: {{if .wordDetails}}{{len .wordDetails}}{{else}}0{{end}}
+    };
+</script>
+
+
+
+<!-- 公共JavaScript文件 - 在所有分页都加载 -->
+<script src="/static/sentence-detail-common.js"></script>
+
+<div class="flex-1 flex flex-col overflow-y-auto min-h-0 relative h-[calc(100vh-90px)] bg-gray-100">
+    <!-- 面包屑导航 -->
+    <div class="p-4 bg-white border-b border-gray-200">
+        <div class="breadcrumbs text-sm">
+            <ul>
+                <li><a href="/admin/videos">视频管理</a></li>
+                <li><a href="/admin/video/detail/{{.video.ID}}">{{.video.Title}}</a></li>
+                <li>句子详情</li>
+            </ul>
+        </div>
+    </div>
+    <!-- 主要内容区域 -->
+    <div class="flex-1 p-6 space-y-6">
+        <!-- 句子基本信息 -->
+        <div class="bg-white rounded-lg shadow-xl p-6">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900 mb-2">句子详情</h1>
+                    <div class="flex items-center gap-4 text-sm text-gray-600">
+                        <span>视频: {{.video.Title}}</span>
+                        <span>频道: <span class="font-bold text-orange-600">{{.channel}}</span></span>
+                        <span>位置: <span class="font-bold text-purple-600">{{add .sentenceIndex 1}} / {{.totalSentences}}</span></span>
+                        <span>单词数量: <span  class=" font-bold text-blue-600">{{len $.sentence.MyWords}}</span></span>
+                        <span>Locale: {{$.sentence.Locale}}</span>
+                        <span class="bg-blue-50 text-blue-600">开始时间: {{formatTime .startTime}}</span>
+                        <span class="bg-green-50 text-green-600">结束时间: {{formatTime .endTime}}</span>
+                        <span class="bg-purple-50 text-purple-900">持续时间: {{formatMilliseconds .sentence.Duration}}</span>
+                    </div>
+                </div>
+
+                <div class="flex gap-2">
+                    <a href="{{if .prevSentence}}/admin/sentence/{{.prevSentence.ID}}?tab={{.activeTab}}{{else}}#{{end}}"
+                        class="btn btn-sm btn-outline {{if not .prevSentence}}btn-disabled{{end}}"
+                        {{if not .prevSentence}}onclick="return false"{{end}}>
+                        <i class="fas fa-chevron-left mr-1"></i>
+                        上一句
+                    </a>
+                    <a href="{{if .nextSentence}}/admin/sentence/{{.nextSentence.ID}}?tab={{.activeTab}}{{else}}#{{end}}"
+                        class="btn btn-sm btn-outline {{if not .nextSentence}}btn-disabled{{end}}"
+                        {{if not .nextSentence}}onclick="return false"{{end}}>
+                        下一句
+                        <i class="fas fa-chevron-right ml-1"></i>
+                    </a>
+                    <a href="/admin/sentence/adaptive/{{.sentence.ID}}"
+                        class="btn btn-sm btn-primary"
+                        title="调整句子内容">
+                        <i class="fas fa-edit mr-1"></i>
+                        句子调整
+                    </a>
+                </div>
+            </div>
+            <!-- 上一句 -->
+            {{if .prevSentence}}
+            <div class="mb-4 p-3 bg-gray-50 rounded-lg">
+                <p class="text-base leading-relaxed text-gray-400">
+                    {{if .prevSentence.MyWords}}
+                        {{$prevWords := .prevSentence.MyWords}}
+                        {{range $j, $word := $prevWords}}
+                            <span class="px-1 py-0.5">
+                                {{$word.DisplayText}}{{if and (ne $j (sub (len $prevWords) 1)) (eq $.prevSentence.Locale "en-US")}} {{end}}
+                            </span>
+                        {{end}}
+                    {{else}}
+                        <span class="text-gray-400">{{if .prevSentence.Display}}{{.prevSentence.Display}}{{else}}{{.prevSentence}}{{end}}</span>
+                    {{end}}
+                </p>
+            </div>
+            {{end}}
+            
+            <!-- 当前句子 - 左右布局 -->
+            <div class="mb-4 p-4 bg-blue-50 border-2 border-blue-200 rounded-lg">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- 左侧：英文句子 -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-globe text-blue-600"></i>
+                                <span class="text-sm font-medium text-gray-700">英文句子</span>
+                            </div>
+                            <button id="copyEnglishBtn" 
+                                    class="btn btn-sm btn-outline btn-primary copy-btn" 
+                                    title="复制英文句子">
+                                <i class="fas fa-copy text-xs"></i>
+                            </button>
+                        </div>
+                        <div class="p-4 bg-white rounded-lg border border-gray-200 min-h-[4rem] flex items-center">
+                            <p class="text-lg leading-relaxed text-gray-800 font-medium" id="sentenceText">
+                                {{if $.sentence.MyWords}}
+                                    {{range $j, $word := $.sentence.MyWords}}
+                                        <span class="word-item px-1 py-0.5 cursor-pointer hover:bg-blue-100 rounded transition-colors {{if .Keyword}}bg-yellow-200 border-2 border-yellow-400 rounded-md font-semibold text-yellow-800 shadow-sm{{end}}" 
+                                              data-word-index="{{$j}}" 
+                                              data-word-id="{{.ID}}"
+                                              data-offset="{{int .Offset}}"
+                                              data-duration="{{int .Duration}}" 
+                                              data-keyword="{{.Keyword}}"
+                                              onclick="selectWord('{{.ID}}', {{$j}}, {{.Offset}}, {{.Duration}})"
+                                              title="点击查看单词详情">
+                                            {{.DisplayText}}{{if and (ne $j (sub (len $.sentence.MyWords) 1)) (eq $.sentence.Locale
+                                                "en-US")}} {{end}}
+                                        </span>
+                                    {{end}}
+                                {{else}}
+                                    <span class="text-gray-500">没有找到单词数据</span>
+                                {{end}}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- 右侧：中文翻译 -->
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-2 mb-3">
+                            <i class="fas fa-language text-green-600"></i>
+                            <span class="text-sm font-medium text-gray-700">中文翻译</span>
+                        </div>
+                        <div id="chineseTranslationContainer" class="relative">
+                            <!-- 显示模式 -->
+                            <div id="chineseTranslationDisplay" 
+                                 class="chinese-translation-display cursor-pointer p-4 bg-white rounded-lg border border-gray-200 hover:border-green-300 hover:bg-green-50 transition-all duration-200 min-h-[4rem] flex items-center"
+                                 data-sentence-id="{{.sentence.ID}}">
+                                {{if .sentence.Chinese}}
+                                    <span class="text-gray-800 leading-relaxed text-lg">{{.sentence.Chinese}}</span>
+                                {{else}}
+                                    <span class="text-gray-400 italic">点击添加中文翻译...</span>
+                                {{end}}
+                            </div>
+                            
+                            <!-- 编辑模式 -->
+                            <div id="chineseTranslationEdit" class="chinese-translation-edit hidden">
+                                <textarea id="chineseTranslationInput" 
+                                          class="w-full p-4 border border-green-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none text-lg"
+                                          rows="4"
+                                          placeholder="请输入中文翻译...">{{.sentence.Chinese}}</textarea>
+                                <div class="flex justify-end gap-2 mt-3">
+                                    <button id="saveTranslationBtn" class="btn btn-sm btn-success">
+                                        <i class="fas fa-check mr-1"></i>保存
+                                    </button>
+                                    <button id="cancelTranslationBtn" class="btn btn-sm btn-outline">
+                                        <i class="fas fa-times mr-1"></i>取消
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 下一句 -->
+            {{if .nextSentence}}
+            <div class="mb-4 p-3 bg-gray-50 rounded-lg">
+                <p class="text-base leading-relaxed text-gray-400">
+                    {{if .nextSentence.MyWords}}
+                        {{$nextWords := .nextSentence.MyWords}}
+                        {{range $j, $word := $nextWords}}
+                            <span class="px-1 py-0.5">
+                                {{$word.DisplayText}}{{if and (ne $j (sub (len $nextWords) 1)) (eq $.nextSentence.Locale "en-US")}} {{end}}
+                            </span>
+                        {{end}}
+                    {{else}}
+                        <span class="text-gray-400">{{if .nextSentence.Display}}{{.nextSentence.Display}}{{else}}{{.nextSentence}}{{end}}</span>
+                    {{end}}
+                </p>
+            </div>
+            {{end}}
+        </div>
+
+        <!-- 底部两栏布局 -->
+        <div class="grid grid-cols-5 gap-6 h-[400px]">
+            <!-- 左侧：单词详情区域 (20%) -->
+            <div class="col-span-1 bg-white rounded-lg shadow-xl p-4 flex flex-col">
+                <h3 class="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2 flex-shrink-0">
+                    <i class="fas fa-info-circle text-blue-600"></i>
+                    单词详情
+                </h3>
+                
+                <!-- 未选中单词时的提示 -->
+                <div id="no-word-selected" class="text-center py-4 text-gray-500 flex-1 flex flex-col justify-center">
+                    <i class="fas fa-hand-pointer text-xl mb-2 text-gray-400"></i>
+                    <p class="text-xs font-medium">点击上方单词</p>
+                    <p class="text-xs mt-1 text-gray-400">查看详细信息</p>
+                </div>
+
+                <!-- 选中单词后的详情显示区域 -->
+                <div id="word-details-container" class="hidden flex-1 overflow-y-auto">
+                    <!-- 单词详情卡片容器 -->
+                    <div id="selected-word-detail">
+                        {{if .wordDetails}}
+                            {{range $index, $wordDetail := .wordDetails}}
+                                <div class="word-detail-card" data-word-index="{{$index}}" data-word-id="{{$wordDetail.wordId}}" style="display: none;">
+                                    <!-- 简化的单词详情卡片 - 适用于左侧小区域 -->
+                                    <div class="word-card bg-gray-50 p-2 rounded-lg border-l-4 {{if $wordDetail.keyword}}border-yellow-500 bg-yellow-50{{else}}border-blue-500{{end}} transition-all duration-200">
+                                        <!-- 固定头部 -->
+                                        <div class="flex items-center justify-between mb-2">
+                                            <div class="flex items-center gap-1 min-w-0">
+                                                <span class="font-medium text-sm truncate">{{$wordDetail.word}}</span>
+                                                <button type="button" 
+                                                        class="keyword-toggle-btn flex-shrink-0" 
+                                                        onclick="toggleKeyword('{{$wordDetail.wordId}}', {{if $wordDetail.keyword}}false{{else}}true{{end}})"
+                                                        title="{{if $wordDetail.keyword}}取消关键词标记{{else}}标记为关键词{{end}}">
+                                                    {{if $wordDetail.keyword}}
+                                                        <i class="fas fa-star text-yellow-600"></i>
+                                                    {{else}}
+                                                        <i class="far fa-star text-gray-400"></i>
+                                                    {{end}}
+                                                </button>
+                                            </div>
+                                            <button onclick="playWordAudio('{{$wordDetail.wordId}}')" 
+                                                    class="btn btn-xs btn-outline btn-primary flex-shrink-0">
+                                                <i class="fas fa-play"></i>
+                                            </button>
+                                        </div>
+                                        
+                                        <!-- 基本信息 -->
+                                        <div class="text-xs text-gray-500 mb-2 space-y-1">
+                                            <div class="flex justify-between">
+                                                <span>置信度: {{printf "%.0f%%" (mul $wordDetail.confidence 100)}}</span>
+                                                <span>次数: {{$wordDetail.counter}}</span>
+                                            </div>
+                                            <div class="text-xs">
+                                                <span>时长: <span class="text-green-600 font-medium">{{int $wordDetail.duration}}ms</span></span>
+                                            </div>
+                                            <div class="text-xs">
+                                                <span>位置: {{int $wordDetail.offset}}ms</span>
+                                            </div>
+                                        </div>
+
+                                        {{if $wordDetail.details}}
+                                        <!-- 词典信息 -->
+                                        <div class="space-y-2">
+                                            {{if $wordDetail.details.phonetic}}
+                                            <div class="text-xs">
+                                                <span class="font-medium">音标:</span>
+                                                <span class="text-purple-600">[{{$wordDetail.details.phonetic}}]</span>
+                                            </div>
+                                            {{end}}
+                                            
+                                            {{if $wordDetail.details.pos}}
+                                            <div class="text-xs">
+                                                <div class="font-medium mb-1">词性:</div>
+                                                <div class="flex flex-wrap gap-1">
+                                                    {{range $index, $posItem := (split $wordDetail.details.pos "/")}}
+                                                        {{if ne (trim $posItem) ""}}
+                                                            {{$posParts := split $posItem ":"}}
+                                                            {{if eq (len $posParts) 2}}
+                                                                {{$posType := index $posParts 0}}
+                                                                {{$posPercent := index $posParts 1}}
+                                                                {{if eq $posType "n"}}
+                                                                    <span class="inline-block bg-blue-100 text-blue-800 text-xs px-1 py-0.5 rounded">名词:{{$posPercent}}%</span>
+                                                                {{else if eq $posType "v"}}
+                                                                    <span class="inline-block bg-red-100 text-red-800 text-xs px-1 py-0.5 rounded">动词:{{$posPercent}}%</span>
+                                                                {{else if eq $posType "a"}}
+                                                                    <span class="inline-block bg-green-100 text-green-800 text-xs px-1 py-0.5 rounded">形容词:{{$posPercent}}%</span>
+                                                                {{else if eq $posType "r"}}
+                                                                    <span class="inline-block bg-purple-100 text-purple-800 text-xs px-1 py-0.5 rounded">副词:{{$posPercent}}%</span>
+                                                                {{else}}
+                                                                    <span class="inline-block bg-gray-100 text-gray-800 text-xs px-1 py-0.5 rounded">{{$posType}}:{{$posPercent}}%</span>
+                                                                {{end}}
+                                                            {{end}}
+                                                        {{end}}
+                                                    {{end}}
+                                                </div>
+                                            </div>
+                                            {{end}}
+
+                                            {{if $wordDetail.details.definition}}
+                                            <div class="text-xs">
+                                                <div class="font-medium mb-1">释义:</div>
+                                                <div class="text-gray-700 break-words">{{removeNewlines $wordDetail.details.definition}}</div>
+                                            </div>
+                                            {{end}}
+
+                                            {{if $wordDetail.details.translation}}
+                                            <div class="text-xs">
+                                                <div class="font-medium mb-1">翻译:</div>
+                                                <div class="text-blue-600 break-words">{{removeNewlines $wordDetail.details.translation}}</div>
+                                            </div>
+                                            {{end}}
+                                        </div>
+                                        {{else}}
+                                        <div class="text-xs text-gray-500">
+                                            <i class="fas fa-info-circle mr-1"></i>词典中未找到该单词
+                                        </div>
+                                        {{end}}
+
+                                        {{if $wordDetail.translation}}
+                                        <!-- 当前翻译 -->
+                                        <div class="text-xs text-gray-600 mt-2 p-2 bg-blue-50 rounded">
+                                            <div class="font-medium mb-1">当前翻译:</div>
+                                            <div class="text-blue-600 break-words">{{$wordDetail.translation}}</div>
+                                        </div>
+                                        {{end}}
+                                    </div>
+                                </div>
+                            {{end}}
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：Tab内容区域 (80%) -->
+            <div class="col-span-4 bg-white rounded-lg shadow-xl p-4">
+                <!-- Tab切换 - 向右对齐 -->
+                <div class="mb-4 flex justify-end">
+                    <div role="tablist" class="tabs tabs-border">
+                        <a role="tab" class="tab {{if or (eq .activeTab "audio") (not .activeTab)}}tab-active{{end}}"
+                            href="?tab=audio&channel={{.channel}}&sentence_index={{.sentenceIndex}}">音频</a>
+                        <a role="tab" class="tab {{if eq .activeTab "video"}}tab-active{{end}}"
+                            href="?tab=video&channel={{.channel}}&sentence_index={{.sentenceIndex}}">视频</a>
+                        <a role="tab" class="tab {{if eq .activeTab "vocabulary"}}tab-active{{end}}"
+                            href="?tab=vocabulary&channel={{.channel}}&sentence_index={{.sentenceIndex}}">词汇</a>
+                    </div>
+                </div>
+                
+                <!-- Tab内容区域 -->
+                <div class="tab-content1 h-full overflow-y-auto">
+                {{if or (eq .activeTab "audio") (not .activeTab)}}
+                <!-- 音频Tab内容 -->
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-3">关键帧截图</h3>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="text-sm text-gray-600">
+                                句子时间范围: {{formatTime .startTime}} - {{formatTime .endTime}} ({{formatMilliseconds
+                                .sentence.Duration}})
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <i class="fas fa-info-circle mr-1"></i>跟随播放进度显示
+                            </div>
+                        </div>
+                        <!-- 截图容器 -->
+                        <div id="screenshotsContainer" class="text-center">
+                            {{if .screenshotPath}}
+                                <div class="screenshot-item">
+                                    <div class="bg-gray-200 rounded-lg h-64 flex items-center justify-center mb-2 overflow-hidden mx-auto max-w-md">
+                                        <img src="{{.screenshotPath}}" alt="句子截图" class="w-full h-full object-cover rounded-lg">
+                                    </div>
+                                    <div class="text-sm text-gray-500">{{.sentence.Display}}</div>
+                                </div>
+                            {{else}}
+                                <div class="text-center text-gray-500 text-sm">
+                                    <div class="bg-gray-200 rounded-lg h-64 flex items-center justify-center mb-2 mx-auto max-w-md">
+                                        <i class="fas fa-exclamation-triangle text-4xl text-red-400"></i>
+                                    </div>
+                                    <div>暂无截图，请点击生成截图按钮</div>
+                                </div>
+                            {{end}}
+                        </div>
+                    </div>
+                {{else if eq .activeTab "video"}}
+                <!-- 视频Tab内容 -->
+
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-3">视频播放</h3>
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="text-sm text-gray-600">
+                                句子时间范围: {{formatTime .startTime}} - {{formatTime .endTime}} ({{formatMilliseconds .sentence.Duration}})
+                            </div>
+                            <div class="text-xs text-gray-500">
+                                <i class="fas fa-info-circle mr-1"></i>播放句子对应的视频片段
+                            </div>
+                        </div>
+                        
+                        <!-- 视频播放器 -->
+                        <div class="bg-white p-4 rounded-lg border">
+                            <div class="flex items-center justify-center mb-4">
+                                <i class="fas fa-video text-2xl text-blue-600"></i>
+                                <span class="ml-2 text-lg font-medium">句子视频播放器</span>
+                            </div>
+                            
+                            <!-- 视频播放器容器 -->
+                            <div class="video-container mb-4">
+                                <!-- 尺寸选择器 -->
+                                <div class="flex justify-center mb-3 space-x-2">
+                                    <button onclick="changeVideoSize('small')" class="btn btn-sm btn-outline">小尺寸</button>
+                                    <button onclick="changeVideoSize('full')" class="btn btn-sm btn-outline">全宽</button>
+                                    <button onclick="toggleFullscreen()" class="btn btn-sm btn-outline" title="F键">全屏 (F键)</button>
+                                </div>
+                                
+                                <!-- 快捷键提示 -->
+                                <div class="text-center mb-3 text-xs text-gray-500">
+                                    <i class="fas fa-keyboard mr-1"></i>
+                                    快捷键: 空格键(播放/暂停) | ←→(句子导航) | F键(全屏)
+                                </div>
+                                <div class="flex justify-center">
+                                    <div id="videoWrapper" class="max-w-md w-full">
+                                        <video id="sentenceVideo" 
+                                               class="w-full rounded-lg shadow-lg" 
+                                               preload="metadata"
+                                               data-start-time="{{.startTime}}"
+                                               data-end-time="{{.endTime}}"
+                                               data-sentence-duration="{{.sentence.Duration}}">
+                                            <source src="{{.video.VideoUrl}}" type="video/mp4">
+                                            您的浏览器不支持视频播放。
+                                        </video>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {{else if eq .activeTab "vocabulary"}}
+                <!-- 词汇Tab内容 -->
+                <div id="vocabulary-tab" class="bg-gray-50 p-4 rounded-lg">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-3"> <i class="fas fa-book text-2xl text-green-600"></i> <span class="ml-2 text-lg font-medium">句子词汇分析</span> </h3>
+                        <!-- 词汇列表 -->
+                        <div class="bg-white p-4 rounded-lg border">
+                            {{if .sentence.MyWords}}
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
+                                {{if .wordDetails}}
+                                    {{range $index, $wordDetail := .wordDetails}}
+                                        {{template "sentence_detail/word_detail_card" $wordDetail}}
+                                    {{end}}
+                                {{end}}
+                            </div>
+                            {{else}}
+                            <div class="text-center text-gray-500 py-8">
+                                <i class="fas fa-info-circle text-4xl mb-4"></i>
+                                <p>暂无词汇数据</p>
+                                <p class="text-sm">该句子可能没有详细的词汇分析信息</p>
+                            </div>
+                            {{end}}
+                        </div>
+                    </div>
+                {{end}}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 单词选择功能
+function selectWord(wordId, wordIndex, offset, duration) {
+    console.log('选择单词:', wordId, '索引:', wordIndex, '偏移:', offset, '持续:', duration);
+    
+    // 隐藏未选中单词时的提示
+    const noWordSelected = document.getElementById('no-word-selected');
+    const wordDetailsContainer = document.getElementById('word-details-container');
+    
+    if (noWordSelected) {
+        noWordSelected.classList.add('hidden');
+    }
+    
+    if (wordDetailsContainer) {
+        wordDetailsContainer.classList.remove('hidden');
+    }
+    
+    // 隐藏所有单词详情卡片
+    const wordDetailCards = document.querySelectorAll('.word-detail-card');
+    console.log('找到的单词详情卡片数量:', wordDetailCards.length);
+    wordDetailCards.forEach((card, index) => {
+        console.log('卡片', index, '的data-word-id:', card.getAttribute('data-word-id'));
+        card.style.display = 'none';
+    });
+    
+    // 显示选中的单词详情卡片
+    const selectedCard = document.querySelector('.word-detail-card[data-word-id="' + wordId + '"]');
+    console.log('选中的卡片:', selectedCard);
+    console.log('查找的wordId:', wordId);
+    
+    if (selectedCard) {
+        selectedCard.style.display = 'block';
+        
+        // 高亮选中的单词
+        document.querySelectorAll('.word-item').forEach(item => {
+            item.classList.remove('bg-blue-200', 'border-blue-400');
+        });
+        
+        const selectedWord = document.querySelector(`[data-word-id="${wordId}"]`);
+        if (selectedWord) {
+            selectedWord.classList.add('bg-blue-200', 'border-blue-400');
+        }
+        
+        console.log('单词详情已显示');
+    } else {
+        console.error('未找到对应的单词详情卡片，wordId:', wordId);
+        console.log('可用的卡片:', Array.from(wordDetailCards).map(card => ({
+            id: card.getAttribute('data-word-id'),
+            index: card.getAttribute('data-word-index')
+        })));
+    }
+}
+
+
+// 播放单词音频
+function playWordAudio(wordId) {
+    console.log(`播放词汇音频: 词汇ID=${wordId}`);
+    
+    if (!wordId) {
+        alert('词汇ID不能为空');
+        return;
+    }
+    
+    // 使用词汇音频接口
+    const wordAudioUrl = `/audio/word/${wordId}`;
+    
+    const wordAudio = new Audio(wordAudioUrl);
+    wordAudio.play().then(() => {
+        console.log('词汇音频开始播放');
+    }).catch(error => {
+        console.error('词汇音频播放失败:', error);
+        alert('音频播放失败，请检查网络连接或音频文件是否存在');
+    });
+}
+
+// 切换关键词状态
+function toggleKeyword(wordId, isKeyword) {
+    console.log('切换关键词状态:', wordId, isKeyword);
+    
+    // 发送API请求更新关键词状态
+    fetch(`/admin/sentence/keyword/${wordId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            keyword: isKeyword
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // 刷新页面以显示更新后的状态
+            window.location.reload();
+        } else {
+            alert('更新关键词状态失败: ' + (data.message || '未知错误'));
+        }
+    })
+    .catch(error => {
+        console.error('更新关键词状态出错:', error);
+        alert('操作失败，请重试');
+    });
+}
+</script>
+
+
+{{if or (eq .activeTab "audio") (not .activeTab)}}
+    <!-- 音频播放器 -->
+    <footer id="audioPlayer"
+            class="h-10 px-4 rounded-lg shadow-xl border-t border-gray-300 w-full z-50 transition-all duration-300 ease-in-out flex items-center justify-between gap-4">
+        <!-- 播放控制 -->
+        <div class="flex items-center gap-3 flex-shrink-0">
+            <button id="playPauseBtn" class="btn btn-circle btn-primary btn-sm" title="空格键播放/暂停">
+                <i id="playIcon" class="fas fa-play"></i>
+            </button>
+            <span class="text-xs opacity-70">音频播放 (空格键)</span>
+        </div>
+        <!-- 进度条 - 尽可能长 -->
+        <div class="flex-1 flex items-center gap-3">
+            <span id="currentTime" class="text-xs opacity-70 w-12 text-center">0:00</span>
+            <div class="flex-1 relative">
+                <input type="range" id="progressBar"
+                       class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="0" max="100" value="0">
+            </div>
+            <span id="duration" class="text-xs opacity-70 w-12 text-center">0:00</span>
+        </div>
+
+        <!-- 音量控制 -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="volumeBtn" class="btn btn-ghost btn-sm">
+                <i class="fas fa-volume-up"></i>
+            </button>
+            <input type="range" id="volumeSlider" class="w-16 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                   min="0" max="100" value="100">
+        </div>
+
+        <!-- 循环播放控制 -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="loopBtn" class="btn btn-ghost btn-sm" title="循环播放">
+                <i id="loopIcon" class="fas fa-redo"></i>
+            </button>
+            <span class="text-xs opacity-70">循环</span>
+        </div>
+    </footer>
+<script src="/static/sentence-detail-audio.js"></script>
+{{else if eq .activeTab "video"}}
+    <!-- 视频播放器 -->
+    <footer id="videoPlayer"
+            class="h-10 px-4 rounded-lg shadow-xl border-t border-gray-300 w-full z-50 transition-all duration-300 ease-in-out flex items-center justify-between gap-4">
+        <!-- 播放控制 -->
+        <div class="flex items-center gap-3 flex-shrink-0">
+            <button id="playSentenceBtn" class="btn btn-circle btn-primary btn-sm" title="空格键播放/暂停">
+                <i id="videoPlayIcon" class="fas fa-play"></i>
+            </button>
+            <span class="text-xs opacity-70">视频播放 (空格键)</span>
+        </div>
+
+        <!-- 进度条 - 尽可能长 -->
+        <div class="flex-1 flex items-center gap-3">
+            <span id="videoCurrentTime" class="text-xs opacity-70 w-12 text-center">0:00</span>
+            <div class="flex-1 relative">
+                <input type="range" id="videoProgressBar"
+                       class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="0" max="100" value="0">
+            </div>
+            <span id="videoDuration" class="text-xs opacity-70 w-12 text-center">{{formatMilliseconds .sentence.Duration}}</span>
+        </div>
+
+        <!-- 音量控制 -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="videoVolumeBtn" class="btn btn-ghost btn-sm">
+                <i class="fas fa-volume-up"></i>
+            </button>
+            <input type="range" id="videoVolumeSlider" class="w-16 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                   min="0" max="100" value="100">
+        </div>
+
+        <!-- 循环播放控制 -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="videoLoopBtn" class="btn btn-ghost btn-sm" title="循环播放">
+                <i id="videoLoopIcon" class="fas fa-redo"></i>
+            </button>
+            <span class="text-xs opacity-70">循环</span>
+        </div>
+    </footer>
+        <script src="/static/sentence-detail-video.js"></script>
+{{else if eq .activeTab "vocabulary"}}
+    <script src="/static/sentence-detail-vocabulary.js"></script>
+{{end}}
+
+<!-- 中文翻译编辑功能 -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const displayDiv = document.getElementById('chineseTranslationDisplay');
+    const editDiv = document.getElementById('chineseTranslationEdit');
+    const textarea = document.getElementById('chineseTranslationInput');
+    const saveBtn = document.getElementById('saveTranslationBtn');
+    const cancelBtn = document.getElementById('cancelTranslationBtn');
+    const copyEnglishBtn = document.getElementById('copyEnglishBtn');
+    
+    let originalText = '';
+    
+    // 双击进入编辑模式
+    displayDiv.addEventListener('dblclick', function() {
+        enterEditMode();
+    });
+    
+    // 点击进入编辑模式（如果没有翻译内容）
+    displayDiv.addEventListener('click', function() {
+        if (!displayDiv.querySelector('span').textContent.trim() || 
+            displayDiv.querySelector('span').textContent.includes('点击添加中文翻译')) {
+            enterEditMode();
+        }
+    });
+    
+    // 保存按钮
+    saveBtn.addEventListener('click', function() {
+        saveTranslation();
+    });
+    
+    // 取消按钮
+    cancelBtn.addEventListener('click', function() {
+        exitEditMode();
+    });
+    
+    // 回车键保存
+    textarea.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            saveTranslation();
+        }
+    });
+    
+    // 失去焦点保存
+    textarea.addEventListener('blur', function() {
+        // 延迟执行，让点击保存按钮的事件先处理
+        setTimeout(() => {
+            if (!editDiv.classList.contains('hidden')) {
+                saveTranslation();
+            }
+        }, 100);
+    });
+    
+    // 复制英文句子
+    copyEnglishBtn.addEventListener('click', function() {
+        copyEnglishSentence();
+    });
+    
+    function enterEditMode() {
+        originalText = textarea.value;
+        displayDiv.classList.add('hidden');
+        editDiv.classList.remove('hidden');
+        textarea.focus();
+        textarea.select();
+    }
+    
+    function exitEditMode() {
+        textarea.value = originalText;
+        displayDiv.classList.remove('hidden');
+        editDiv.classList.add('hidden');
+    }
+    
+    function saveTranslation() {
+        const newText = textarea.value.trim();
+        const sentenceId = displayDiv.getAttribute('data-sentence-id');
+        
+        // 发送AJAX请求保存翻译
+        fetch(`/admin/sentence/chinese/${sentenceId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                chinese: newText
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // 更新显示内容
+                const displaySpan = displayDiv.querySelector('span');
+                if (newText) {
+                    displaySpan.textContent = newText;
+                    displaySpan.className = 'text-gray-800 leading-relaxed text-lg';
+                } else {
+                    displaySpan.textContent = '点击添加中文翻译...';
+                    displaySpan.className = 'text-gray-400 italic';
+                }
+                
+                // 退出编辑模式
+                displayDiv.classList.remove('hidden');
+                editDiv.classList.add('hidden');
+                
+                // 显示成功提示
+                showToast('翻译保存成功', 'success');
+            } else {
+                showToast('保存失败: ' + (data.message || '未知错误'), 'error');
+            }
+        })
+        .catch(error => {
+            console.error('保存翻译时出错:', error);
+            showToast('保存失败，请重试', 'error');
+        });
+    }
+    
+    function copyEnglishSentence() {
+        const sentenceText = document.getElementById('sentenceText');
+        if (!sentenceText) {
+            showToast('未找到句子文本', 'error');
+            return;
+        }
+        
+        // 获取纯文本内容（去除HTML标签）
+        const textToCopy = sentenceText.innerText || sentenceText.textContent;
+        
+        // 使用现代浏览器的Clipboard API
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                showToast('英文句子已复制到剪贴板', 'success');
+            }).catch(err => {
+                console.error('复制失败:', err);
+                fallbackCopyTextToClipboard(textToCopy);
+            });
+        } else {
+            // 回退方案：使用传统方法
+            fallbackCopyTextToClipboard(textToCopy);
+        }
+    }
+    
+    function fallbackCopyTextToClipboard(text) {
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        
+        try {
+            const successful = document.execCommand('copy');
+            if (successful) {
+                showToast('英文句子已复制到剪贴板', 'success');
+            } else {
+                showToast('复制失败，请手动选择文本', 'error');
+            }
+        } catch (err) {
+            console.error('复制失败:', err);
+            showToast('复制失败，请手动选择文本', 'error');
+        }
+        
+        document.body.removeChild(textArea);
+    }
+    
+    function showToast(message, type = 'info') {
+        // 创建toast提示
+        const toast = document.createElement('div');
+        toast.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg transition-all duration-300 ${
+            type === 'success' ? 'bg-green-500 text-white' : 
+            type === 'error' ? 'bg-red-500 text-white' : 
+            'bg-blue-500 text-white'
+        }`;
+        toast.textContent = message;
+        
+        document.body.appendChild(toast);
+        
+        // 3秒后自动移除
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 300);
+        }, 3000);
+    }
+});
+</script>
+
+<!-- 关键词 Toggle 功能 -->
+<style>
+.keyword-toggle-btn {
+    @apply cursor-pointer transition-all duration-200 ease-in-out;
+}
+
+.keyword-toggle-btn:hover {
+    @apply transform scale-110;
+}
+
+.keyword-toggle-btn:active {
+    @apply transform scale-95;
+}
+
+.keyword-toggle-btn .fas.fa-star {
+    @apply text-yellow-600;
+}
+
+.keyword-toggle-btn .far.fa-star {
+    @apply text-gray-400;
+}
+
+/* 中文翻译样式 */
+.chinese-translation-display {
+    transition: all 0.2s ease-in-out;
+}
+
+.chinese-translation-display:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* 左右布局响应式样式 */
+@media (max-width: 1024px) {
+    .grid-cols-1.lg\\:grid-cols-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* 句子文本区域样式 */
+.sentence-text-container {
+    min-height: 4rem;
+    display: flex;
+    align-items: center;
+}
+
+/* 翻译区域样式 */
+.translation-container {
+    min-height: 4rem;
+    display: flex;
+    align-items: center;
+}
+
+/* 复制按钮样式 */
+.copy-btn {
+    transition: all 0.2s ease-in-out;
+    opacity: 0.7;
+}
+
+.copy-btn:hover {
+    opacity: 1;
+    transform: scale(1.05);
+}
+
+.copy-btn:active {
+    transform: scale(0.95);
+}
+</style>

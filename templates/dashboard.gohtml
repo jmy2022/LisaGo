@@ -1,0 +1,356 @@
+
+<div class="space-y-6">
+    <!-- 统计卡片 -->
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-users text-2xl text-blue-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">总用户数</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="userCount">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-draw-polygon text-2xl text-green-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">线稿数量</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="lineArtCount">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-palette text-2xl text-purple-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">用户作品</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="artworkCount">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-comments text-2xl text-yellow-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">评论数量</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="commentCount">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 系统信息 -->
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-microchip text-2xl text-red-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">CPU 使用率</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="cpuUsage">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-memory text-2xl text-blue-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">内存使用率</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="memoryUsage">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-hdd text-2xl text-green-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">磁盘使用率</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="diskUsage">-</dd>
+                        <dd class="text-sm text-gray-500" id="diskSize">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-server text-2xl text-purple-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">系统运行时间</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="uptime">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-clock text-2xl text-orange-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">最后更新时间</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="lastUpdate">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-thermometer-half text-2xl text-orange-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">CPU 温度</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="cpuTemp">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-tv text-2xl text-indigo-500"></i>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">GPU 信息</dt>
+                        <dd class="text-lg font-medium text-gray-900" id="gpuName">-</dd>
+                        <dd class="text-sm text-gray-500" id="gpuDetails">-</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card">
+            <div class="px-4 py-5 sm:p-6">
+                <h3 class="text-lg font-medium text-gray-900">用户增长趋势</h3>
+                <div class="mt-4">
+                    <canvas id="userChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="px-4 py-5 sm:p-6">
+                <h3 class="text-lg font-medium text-gray-900">内容分布</h3>
+                <div class="mt-4">
+                    <canvas id="contentChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最近活动 -->
+    <div class="card">
+        <div class="px-4 py-5 sm:p-6">
+            <h3 class="text-lg font-medium text-gray-900">最近活动</h3>
+            <div class="mt-4 space-y-4" id="recentActivities">
+                <div class="flex items-center space-x-3">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 rounded-full bg-green-100 flex items-center justify-center">
+                            <i class="fas fa-user-plus text-green-600"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">新用户注册</p>
+                        <p class="text-sm text-gray-500">用户 john.doe@example.com 刚刚注册</p>
+                    </div>
+                    <div class="flex-shrink-0 text-sm text-gray-500">2分钟前</div>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <div class="flex-shrink-0">
+                        <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center">
+                            <i class="fas fa-palette text-blue-600"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900">新作品发布</p>
+                        <p class="text-sm text-gray-500">用户发布了新的涂色作品</p>
+                    </div>
+                    <div class="flex-shrink-0 text-sm text-gray-500">5分钟前</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 加载统计数据
+async function loadAnalytics() {
+    try {
+        const response = await axios.get('/admin/api/analytics');
+        const data = response.data.data;
+        document.getElementById('userCount').textContent = data.users.total.toLocaleString();
+        document.getElementById('lineArtCount').textContent = data.lineArts.total.toLocaleString();
+        document.getElementById('artworkCount').textContent = data.artworks.total.toLocaleString();
+        document.getElementById('commentCount').textContent = data.comments.total.toLocaleString();
+        
+        // 创建图表
+        // createUserChart(data);
+        // createContentChart(data);
+    } catch (error) {
+        console.error('Failed to load analytics:', error);
+    }
+}
+
+// 加载系统信息
+async function loadSystemInfo() {
+    try {
+        const response = await axios.get('/admin/api/sysinfo');
+        const data = response.data.data;
+        
+        // 更新系统信息显示
+        document.getElementById('cpuUsage').textContent = data.cpu.usage.toFixed(2) + '%';
+        document.getElementById('cpuTemp').textContent = data.cpu.temp;
+        document.getElementById('memoryUsage').textContent = data.memory.usage.toFixed(2) + '%';
+        document.getElementById('diskUsage').textContent = data.disk.usage.toFixed(2) + '%';
+        document.getElementById('uptime').textContent = data.uptime;
+        document.getElementById('lastUpdate').textContent = data.updated_at;
+        
+        // 格式化并显示磁盘大小信息
+        const usedGB = (data.disk.used / (1024 * 1024 * 1024)).toFixed(1);
+        const totalGB = (data.disk.total / (1024 * 1024 * 1024)).toFixed(1);
+        document.getElementById('diskSize').textContent = `${usedGB}GB / ${totalGB}GB`;
+        
+        // 更新GPU信息显示
+        if (data.gpu) {
+            document.getElementById('gpuName').textContent = data.gpu.name;
+            
+            let gpuDetails = '';
+            if (data.gpu.memory !== 'N/A') {
+                gpuDetails += `内存: ${data.gpu.memory}`;
+            }
+            if (data.gpu.usage !== 'N/A') {
+                gpuDetails += gpuDetails ? ` | 使用率: ${data.gpu.usage}` : `使用率: ${data.gpu.usage}`;
+            }
+            if (data.gpu.temp !== 'N/A') {
+                gpuDetails += gpuDetails ? ` | 温度: ${data.gpu.temp}` : `温度: ${data.gpu.temp}`;
+            }
+            if (data.gpu.driver !== 'N/A') {
+                gpuDetails += gpuDetails ? ` | 驱动: ${data.gpu.driver}` : `驱动: ${data.gpu.driver}`;
+            }
+            
+            if (!gpuDetails) {
+                gpuDetails = '无详细信息';
+            }
+            
+            document.getElementById('gpuDetails').textContent = gpuDetails;
+        } else {
+            document.getElementById('gpuName').textContent = '无GPU';
+            document.getElementById('gpuDetails').textContent = '未检测到GPU';
+        }
+        
+    } catch (error) {
+        console.error('Failed to load system info:', error);
+    }
+}
+
+// 创建用户增长图表
+function createUserChart(data) {
+    const ctx = document.getElementById('userChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['1月', '2月', '3月', '4月', '5月', '6月'],
+            datasets: [{
+                label: '用户数量',
+                data: [120, 190, 300, 500, 200, 300],
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// 创建内容分布图表
+function createContentChart(data) {
+    const ctx = document.getElementById('contentChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['线稿', '用户作品', '评论'],
+            datasets: [{
+                data: [data.content.lineArts.total, data.content.artworks.total, data.content.comments.total],
+                backgroundColor: [
+                    'rgb(59, 130, 246)',
+                    'rgb(147, 51, 234)',
+                    'rgb(245, 158, 11)'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+// 页面加载时执行
+document.addEventListener('DOMContentLoaded', function() {
+    loadAnalytics();
+    loadSystemInfo();
+    
+    // 每30秒刷新一次系统信息
+    setInterval(loadSystemInfo, 30000);
+});
+</script>
+

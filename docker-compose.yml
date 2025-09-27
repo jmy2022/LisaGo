@@ -1,0 +1,61 @@
+services:
+  lisago:
+    build: .
+    container_name: lisago-app
+    ports:
+      - "8087:8080"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=password
+      - DB_NAME=lisago
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - SERVER_PORT=8080
+      - WORK_PATH=/root/uploads
+    volumes:
+      - ./uploads:/root/uploads
+      - ./logs:/root/logs
+      - ./docker.env:/root/.env
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+    networks:
+      - lisago-network
+
+  postgres:
+    image: postgres:16.9
+    container_name: lisago-postgres
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: lisago
+      POSTGRES_USER: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    restart: unless-stopped
+    networks:
+      - lisago-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: lisago-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - lisago-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  lisago-network:
+    driver: bridge

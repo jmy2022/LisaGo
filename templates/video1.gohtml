@@ -1,0 +1,427 @@
+<!-- 视频播放器页面内容 -->
+    <!-- 面包屑导航和声道选择器 -->
+    <div class="p-4 bg-white border-b border-gray-200">
+        <div class="flex justify-between items-center">
+            <div class="breadcrumbs text-sm">
+                <ul>
+                    <li><a href="/admin/videos" class="link link-hover">视频管理</a></li>
+                    <li><a href="/admin/video/detail/{{.video.ID}}" class="link link-hover">{{.video.Title}}</a></li>
+                    <li><a href="/admin/sentence/{{.sentence.ID}}" class="link link-hover">句子详情</a></li>
+                    <li>句子调整</li>
+                </ul>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-red-500">Channel: {{.channelParam}}</span>
+                <select id="channelSelect" class="select select-sm select-bordered w-20" onchange="changeChannel()">
+                    {{range $i := .channelIndices}}
+                        <option value="{{$i}}">声道{{$i}}</option>
+                    {{end}}
+                </select>
+                <script>
+                    // 设置默认选中值
+                    document.addEventListener('DOMContentLoaded', function() {
+                        const channelParam = parseInt('{{.channelParam}}') || 0;
+                        const select = document.getElementById('channelSelect');
+                        if (select) {
+                            select.value = channelParam;
+                        }
+                    });
+                </script>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主要内容区域 -->
+    <div class="flex-1 flex flex-col overflow-y-auto overflow-x-hidden min-h-0 relative h-[calc(100vh-90px)] bg-gray-100">
+        <!-- 顶部区域：视频播放器和关键词面板 -->
+        <div class="flex flex-col lg:flex-row gap-4 p-4" style="height: 45vh;">
+            <!-- 区域1：视频播放器 - 左侧2/3宽度 -->
+            <div class="flex-1 lg:w-2/3 bg-white rounded-lg shadow-lg border-2 border-yellow-400 flex flex-col max-h-full">
+                <div class="relative flex-1 max-h-full">
+                    <video id="videoPlayer" 
+                           class="w-full h-full object-contain"
+                           controls
+                           preload="metadata"
+                           poster="{{ .video.ThumbUrl }}"
+                           crossorigin="anonymous"
+                           playsinline
+                           style="max-height: 100%; max-width: 100%;"
+                    >
+                        <source src="{{ .video.VideoUrl }}" type="video/mp4">
+                        您的浏览器不支持视频播放。
+                    </video>
+                    
+                    <!-- 错误提示覆盖层 -->
+                    <div id="errorOverlay" class="absolute inset-0 bg-black bg-opacity-75 flex items-center justify-center hidden">
+                        <div class="text-center text-white p-8">
+                            <i class="fas fa-exclamation-triangle text-6xl mb-4"></i>
+                            <h3 class="text-xl font-semibold mb-2">视频加载失败</h3>
+                            <p class="text-gray-300 mb-4">网络连接异常或服务器繁忙，请稍后重试</p>
+                            <button onclick="location.reload()" class="btn btn-primary">
+                                <i class="fas fa-redo mr-2"></i>重新加载
+                            </button>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+
+            <!-- 区域2：关键词面板 - 右侧1/3宽度 -->
+            <div class="w-full lg:w-1/3 bg-white rounded-lg shadow-lg border-2 border-blue-500 flex flex-col max-h-full">
+                <div class="p-3 border-b border-gray-200 flex-shrink-0">
+                    <h2 class="text-sm font-semibold text-gray-800 flex items-center gap-2">
+                        <i class="fas fa-key text-yellow-600"></i>
+                        关键词面板
+                    </h2>
+                </div>
+                
+                <div class="p-2 space-y-2 flex-1 min-h-0">
+                    <!-- 关键词时间轴显示 -->
+                    <div class="space-y-1 flex-1 min-h-0">
+                        <h4 class="font-semibold text-xs text-gray-700">关键词时间轴</h4>
+                        <div id="keywordTimeline" class="bg-white rounded-lg shadow-lg border border-gray-200 h-full overflow-y-auto max-h-full">
+                            {{range .keywords}}
+                                <div class="keyword-timeline-item p-2 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors"
+                                     data-keyword-text="{{.Text}}" 
+                                     data-start-time="{{.Offset}}" 
+                                     data-end-time="{{.Offset}}"
+                                     data-duration="{{.Duration}}"
+                                     data-count="{{.Count}}">
+                                    
+                                    <!-- 关键词基本信息 -->
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="font-medium text-sm text-gray-800">{{.Text}}</span>
+                                        <span class="text-xs text-gray-500">{{.Count}}次</span>
+                                    </div>
+                                    
+                                    <!-- 时间信息 -->
+                                    <div class="flex items-center justify-between text-xs text-gray-600">
+                                        <span>时间: {{.Offset}}ms</span>
+                                        <span>时长: {{.Duration}}ms</span>
+                                    </div>
+                                    
+                                    <!-- 内部单词信息 -->
+                                    {{if .InnerWords}}
+                                        <div class="mt-1 text-xs text-gray-500">
+                                            {{range .InnerWords}}
+                                                <span class="inline-block bg-gray-100 px-1 py-0.5 rounded mr-1 mb-1">
+                                                    {{.Word}}
+                                                </span>
+                                            {{end}}
+                                        </div>
+                                    {{end}}
+                                </div>
+                            {{else}}
+                                <div class="text-center text-gray-400 italic p-4">
+                                    <i class="fas fa-info-circle text-2xl mb-2"></i>
+                                    <p class="text-sm">无关键词数据</p>
+                                </div>
+                            {{end}}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        
+        <!-- 底部区域：字幕文本 -->
+        <div class="mt-2 p-4 flex-1 min-h-0">
+            <div class="bg-white rounded-lg shadow-lg border-2 border-blue-500 h-full max-h-full">
+                <!-- 字幕显示区域 -->
+                <div class="p-3 h-full max-h-full overflow-y-auto overflow-x-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="badge badge-primary text-xs" id="sentenceIndex">句子 1/10</span>
+                    </div>
+                    
+                    <!-- 句子列表容器 -->
+                    <div id="sentenceList" class="space-y-2 w-full max-w-full">
+                        <!-- 渲染所有句子，默认隐藏 -->
+                        {{if .channelText}}
+                            {{range $sentenceIndex, $sentence := .channelText.Sentences}}
+                                <!-- 统一的句子模板 -->
+                                <div class="sentence-item hidden"
+                                     data-sentence-index="{{$sentenceIndex}}" 
+                                     data-start-time="{{$sentence.Offset}}"
+                                     data-end-time="{{add (int $sentence.Offset) (int $sentence.Duration)}}">
+                                    
+                                    <!-- 当前句子样式 -->
+                                    <div class="current-sentence bg-blue-50 rounded-lg border-2 border-blue-300 shadow-md min-h-[80px]">
+                                        <!-- 两列布局 -->
+                                        <div class="grid grid-cols-2 gap-4 p-4">
+                                            <!-- 左列：英文句子 -->
+                                            <div class="flex flex-col">
+                                                <div class="flex items-center gap-2 mb-2">
+                                                    <i class="fas fa-globe text-blue-500 text-sm"></i>
+                                                    <span class="text-sm font-medium text-gray-700">英文句子</span>
+                                                </div>
+                                                <p class="text-base leading-relaxed text-blue-900 font-bold english-sentence">
+                                                    {{if $sentence.MyWords}}
+                                                        {{range $j, $word := $sentence.MyWords}}
+                                                            <span class="word-item px-1 py-0.5 rounded transition-colors {{if $word.Keyword}}bg-yellow-300 font-semibold text-yellow-800{{end}}" 
+                                                                  data-word-index="{{$j}}" 
+                                                                  data-word-id="{{$word.ID}}"
+                                                                  data-offset="{{int $word.Offset}}"
+                                                                  data-duration="{{int $word.Duration}}" 
+                                                                  data-keyword="{{$word.Keyword}}"
+                                                                  title="单词: {{$word.DisplayText}}">
+                                                                {{$word.DisplayText}}{{if and (ne $j (sub (len $sentence.MyWords) 1)) (eq $sentence.Locale "en-US")}} {{end}}
+                                                            </span>
+                                                        {{end}}
+                                                    {{else}}
+                                                        {{$sentence.Display}}
+                                                    {{end}}
+                                                </p>
+                                            </div>
+                                            
+                                            <!-- 右列：中文翻译 -->
+                                            <div class="flex flex-col">
+                                                <div class="flex items-center gap-2 mb-2">
+                                                    <i class="fas fa-copy text-gray-500 text-sm"></i>
+                                                    <span class="text-sm font-medium text-gray-700">中文翻译</span>
+                                                </div>
+                                                {{if $sentence.Chinese}}
+                                                    <p class="text-sm leading-relaxed text-gray-600 chinese-sentence">
+                                                        {{$sentence.Chinese}}
+                                                    </p>
+                                                {{else}}
+                                                    <p class="text-sm text-gray-400 italic">
+                                                        点击添加中文翻译...
+                                                    </p>
+                                                {{end}}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {{end}}
+                        {{else}}
+                            <div class="text-center text-gray-400 italic p-8">
+                                <i class="fas fa-info-circle text-4xl mb-4"></i>
+                                <p class="text-lg">无字幕数据</p>
+                            </div>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="/static/video1.js"></script>
+<script id="channel-data" type="application/json">
+{{if .channelText}}{{json .channelText}}{{else}}null{{end}}
+</script>
+<script id="keywords-data" type="application/json">
+{{if .keywords}}{{json .keywords}}{{else}}[]{{end}}
+</script>
+
+<style>
+/* 句子样式切换 - 使用 Tailwind CSS 类 */
+.sentence-item {
+    @apply transition-all duration-300 ease-in-out opacity-0 transform translate-y-2;
+}
+
+.sentence-item.visible {
+    @apply opacity-100 translate-y-0;
+}
+
+.sentence-item.hidden {
+    @apply hidden;
+}
+
+/* 句子样式控制 */
+.sentence-item .normal-sentence {
+    @apply hidden;
+}
+
+.sentence-item .current-sentence {
+    @apply block;
+}
+
+.sentence-item.show-normal .normal-sentence {
+    @apply block;
+}
+
+.sentence-item.show-normal .current-sentence {
+    @apply hidden;
+}
+
+.sentence-item.show-current .normal-sentence {
+    @apply hidden;
+}
+
+.sentence-item.show-current .current-sentence {
+    @apply block;
+}
+
+/* 防止溢出样式 */
+.sentence-item {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.current-sentence {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.english-sentence {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    hyphens: auto;
+}
+
+.word-item {
+    display: inline-block;
+    max-width: 100%;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+/* 句子强调样式 */
+.sentence-item.show-current .current-sentence {
+    @apply bg-blue-50 border-2 border-blue-300 shadow-md;
+    transform: scale(1.02);
+    margin: 0 auto;
+    position: relative;
+    z-index: 10;
+}
+
+.sentence-item.show-current .current-sentence .english-sentence {
+    @apply text-blue-900 font-bold;
+}
+
+.sentence-item.show-normal .current-sentence {
+    @apply bg-transparent border-0 shadow-none;
+    transform: scale(1);
+    margin: 0;
+    transition: all 0.3s ease-in-out;
+}
+
+.sentence-item.show-normal .current-sentence .english-sentence {
+    @apply text-gray-400 text-sm;
+}
+
+.sentence-item.show-normal .current-sentence .chinese-sentence {
+    @apply hidden;
+}
+
+.sentence-item.show-normal .current-sentence .grid {
+    @apply grid-cols-1;
+}
+
+.sentence-item.show-normal .current-sentence .flex.items-center {
+    @apply hidden;
+}
+
+/* 单词高亮增强 - 简化版 */
+.sentence-item.show-current .word-item.keyword-highlighted {
+    @apply bg-yellow-300 font-semibold text-yellow-800;
+}
+
+/* 单词高亮样式 - 使用 Tailwind CSS 类 */
+.word-item {
+    @apply transition-all duration-200 ease-in-out cursor-pointer;
+}
+
+.word-item:hover {
+    @apply bg-yellow-100 transform scale-105;
+}
+
+.word-item.keyword-highlighted {
+    @apply bg-yellow-200 text-yellow-800 font-semibold shadow-sm;
+}
+
+/* 关键词卡片样式 - 使用 DaisyUI 类 */
+.keyword-card {
+    @apply hidden;
+}
+
+.keyword-card.visible {
+    @apply block;
+}
+
+.word-card-container {
+    @apply p-5;
+}
+
+.word-header {
+    @apply flex justify-between items-center mb-4 pb-2 border-b border-gray-200;
+}
+
+.word-header h2 {
+    @apply text-2xl font-bold text-gray-800;
+}
+
+.favorite-star {
+    @apply text-yellow-400 text-xl cursor-pointer;
+}
+
+.play-button {
+    @apply btn btn-circle btn-primary w-10 h-10;
+}
+
+.info-row {
+    @apply flex justify-between mb-2 text-sm text-gray-600;
+}
+
+.stats-tags {
+    @apply flex gap-2 my-4 flex-wrap;
+}
+
+.tag {
+    @apply badge badge-sm;
+}
+
+.tag.bnc { @apply badge-info; }
+.tag.frq { @apply badge-warning; }
+.tag.collins { @apply badge-secondary; }
+.tag.oxford { @apply badge-success; }
+
+.translation, .definition {
+    @apply mt-4 p-4 bg-gray-50 rounded-lg;
+}
+
+.translation h3, .definition h3 {
+    @apply text-base font-semibold mb-2 text-gray-700;
+}
+
+.definition-text {
+    @apply leading-relaxed text-gray-600;
+}
+
+/* 统计卡片样式 - 使用 DaisyUI 类 */
+.stat-card {
+    @apply bg-gray-50 p-4 rounded-lg text-center;
+}
+
+.stat-title {
+    @apply text-xs text-gray-600 mb-1;
+}
+
+.stat-value {
+    @apply text-2xl font-bold mb-1;
+}
+
+.stat-desc {
+    @apply text-xs text-gray-400;
+}
+
+/* 内部单词信息样式 - 使用 Tailwind CSS 类 */
+.inner-word-info {
+    @apply bg-gray-100 p-3 rounded-md my-2 text-sm;
+}
+
+.inner-word-info div {
+    @apply mb-1;
+}
+</style>

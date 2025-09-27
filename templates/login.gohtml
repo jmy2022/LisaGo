@@ -1,0 +1,65 @@
+<div class="max-w-md w-full space-y-8">
+    <div>
+        <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+            Lisa 管理后台
+        </h2>
+        <p class="mt-2 text-center text-sm text-gray-600">
+            请登录您的账户
+        </p>
+    </div>
+    <form class="mt-8 max-w-md mx-auto p-6 bg-white rounded-xl shadow-lg space-y-6" method="POST" action="/login">
+        {{if .error}}
+        <div class="alert alert-error">
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current flex-shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>{{.error}}</span>
+            </div>
+        </div>
+        {{end}}
+
+        <div class="space-y-4">
+            <div>
+                <label for="email" class="block text-sm font-medium text-gray-700 mb-1">
+                    邮箱地址
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                        <i class="fa fa-envelope-o text-gray-400"></i>
+                    </div>
+                    <input
+                            id="email"
+                            class="input input-bordered w-full pl-10"
+                            name="email"
+                            type="email"
+                            value="{{.email}}"
+                            required
+                            placeholder="请输入邮箱地址"
+                    >
+                </div>
+            </div>
+
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-700 mb-1">
+                    密码
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                        <i class="fa fa-lock text-gray-400"></i>
+                    </div>
+                    <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            required
+                            class="input input-bordered w-full pl-10"
+                            placeholder="请输入密码"
+                    >
+                </div>
+            </div>
+
+            <button class="btn btn-primary w-full">
+                登录
+            </button>
+        </div>
+    </form>
+</div>

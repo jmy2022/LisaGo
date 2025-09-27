@@ -1,0 +1,279 @@
+{{ if .toggleSentence }}
+    <!-- 多声道转录数据 -->
+    <div class="bg-white rounded-lg shadow-xl space-y-4">
+        <div class="p-3">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    <i class="fas fa-list text-green-600"></i>
+                    详细句子分析
+                </h2>
+                <div class="flex space-x-4">
+                    <div class="flex items-center me-4">
+                        <input id="inline-simplicity-radio"
+                               type="radio" {{if eq $.displayMode "simplicity"}} checked="checked" {{end}}
+                               name="inline-radio-group"
+                               class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                               onchange="switchDisplayMode('simplicity')">
+                        <label for="inline-simplicity-radio"
+                               class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">Simplicity</label>
+                    </div>
+                    <div class="flex items-center me-4">
+                        <input id="inline-confidence-radio"
+                               type="radio" {{if eq $.displayMode "confidence"}} checked="checked" {{end}}
+                               name="inline-radio-group"
+                               class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                               onchange="switchDisplayMode('confidence')">
+                        <label for="inline-confidence-radio"
+                               class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">confidence</label>
+                    </div>
+                    <div class="flex items-center me-4">
+                        <input id="inline-counter-radio"
+                               type="radio" {{if eq $.displayMode "counter"}} checked="checked" {{end}}
+                               name="inline-radio-group"
+                               class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                               onchange="switchDisplayMode('counter')">
+                        <label for="inline-counter-radio"
+                               class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">counter</label>
+                    </div>
+                    <div class="flex items-center me-4">
+                        <input id="inline-dict-radio"
+                               type="radio" {{if eq $.displayMode "dict"}} checked="checked" {{end}}
+                               name="inline-radio-group"
+                               class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600"
+                               onchange="switchDisplayMode('dict')">
+                        <label for="inline-dict-radio"
+                               class="ms-2 text-sm font-medium text-gray-900 dark:text-gray-300">dict</label>
+                    </div>
+                    <input type="checkbox" checked="checked" class="toggle" id="toggleSentence"/>
+                </div>
+            </div>
+            <!-- name of each tab group should be unique -->
+            <div role="tablist" class="tabs tabs-border">
+                {{range $index, $data := .channelTexts}}
+                    <a role="tab"
+                       data-channel="{{$data.Channel}}"
+                       class="tab {{if eq $.currentChannel (printf "%d" $data.Channel)}} tab-active {{end}}"
+                       onclick="switchChannel('{{$data.Channel}}')">Channel {{$data.Channel}}</a>
+                {{end}}
+            </div>
+            <div class="space-y-2" id="sentencesContainer">
+                {{range $channelText := $.channelTexts}}
+                    {{if eq (printf "%d" $channelText.Channel) $.currentChannel}}
+                        {{range $i, $sentence := $channelText.Sentences}}
+                            <div class="border border-gray-200 rounded-lg p-1 sentence-block relative group"
+                                 data-offset="{{$sentence.Offset}}"
+                                 data-duration="{{$sentence.Duration}}"
+                                 data-sentence-index="{{$i}}"
+                                 data-channel="{{$.currentChannel}}"
+                                 data-sentence-id="{{$sentence.ID}}"
+                                 data-debug="声道{{$.currentChannel}}句子{{add $i 1}}: offset={{$sentence.Offset}}, duration={{$sentence.Duration}}">
+                                <!-- 右上角按钮组 -->
+                                <div class="absolute top-2 right-2 flex gap-1 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                    <!-- 同步音轨按钮 -->
+                                    <button class="btn btn-sm btn-primary shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+                                            title="同步音轨到此处">
+                                        <i class="fas fa-play text-xs"></i>
+                                    </button>
+                                    <!-- 调整句子内容 -->
+                                    <a href="/admin/sentence/adaptive/{{$sentence.ID}}"
+                                       class="btn btn-sm btn-info shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+                                       title="调整句子内容">
+                                        <i class="fas fa-edit text-xs"></i>
+                                    </a>
+                                    <!-- 跳转到句子详情页按钮 -->
+                                    <a href="/admin/sentence/{{$sentence.ID}}"
+                                       class="btn btn-sm btn-info shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+                                       title="查看句子详情">
+                                        <i class="fas fa-check text-xs"></i>
+                                    </a>
+                                </div>
+
+                                <div class="text-sm font-medium mb-3">
+                                    <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">句子 {{add $i 1}}</span>
+                                    Offset: {{formatMilliseconds $sentence.Offset}} |
+                                    时长: {{formatMilliseconds $sentence.Duration}} |
+                                    词数: {{len $sentence.MyWords}}
+                                    <div class="text-xs text-gray-600 mt-1">
+                                        {{$sentence.ID}}
+                                    </div>
+                                </div>
+                                <!-- 句子文本 - 左右布局 -->
+                                <div class="mb-1 p-2 bg-gray-100 rounded-lg sentence-text">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                        <!-- 左侧：英文句子 -->
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-1">
+                                                <i class="fas fa-globe text-blue-600 text-xs"></i>
+                                                <span class="text-xs font-medium text-gray-600">英文</span>
+                                            </div>
+                                            <p class="text-sm">
+                                                {{range $j, $word := $sentence.MyWords}}
+                                                    <span class="px-1 py-0.5 {{if .Keyword}}keyword-highlight bg-yellow-200 border border-yellow-400 rounded font-semibold text-yellow-800{{end}}">
+                                                        {{.DisplayText}}{{if and (ne $j (sub (len $sentence.MyWords) 1)) (eq $sentence.Locale "en-US")}} {{end}}
+                                                    </span>
+                                                {{end}}
+                                            </p>
+                                        </div>
+                                        
+                                        <!-- 右侧：中文翻译 -->
+                                        <div class="space-y-1">
+                                            <div class="flex items-center gap-1">
+                                                <i class="fas fa-language text-green-600 text-xs"></i>
+                                                <span class="text-xs font-medium text-gray-600">中文</span>
+                                            </div>
+                                            <div class="p-2 bg-white rounded border border-gray-200 min-h-[2rem] flex items-center">
+                                                {{if $sentence.Chinese}}
+                                                    <p class="text-sm text-gray-800 leading-relaxed">{{$sentence.Chinese}}</p>
+                                                {{else}}
+                                                    <p class="text-sm text-gray-400 italic">暂无翻译</p>
+                                                {{end}}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Simplicity模式：只显示单词，不显示额外信息 -->
+                                {{if ne $.displayMode "simplicity"}}
+                                    <!-- 单词详情 - 自动换行 -->
+                                    <div class="word-details overflow-x-auto">
+                                        <div class="flex gap-2 p-2 flex-wrap">
+                                            {{range $word := $sentence.MyWords}}
+                                                <div class="bg-white rounded-lg shadow-sm p-2 flex-shrink-0 min-w-0 {{if .Keyword}}border-2 border-yellow-400 bg-yellow-50{{end}}">
+                                                    <div class="text-center text-xs font-bold mb-1 break-words {{if .Keyword}}text-yellow-800{{end}}">
+                                                        {{.DisplayText}}
+                                                        {{if .Keyword}}<i class="fas fa-star text-yellow-600 ml-1"></i>{{end}}
+                                                    </div>
+                                                    {{if .InnerWords}}
+                                                        <div class="text-xs">
+                                                            <div class="flex gap-1 justify-center flex-wrap">
+                                                                {{range .InnerWords}}
+                                                                    <div class="text-center p-1 rounded bg-gray-50 min-w-0">
+                                                                        <span class="font-medium block text-xs break-words">{{.Word}}</span>
+                                                                        {{if eq $.displayMode "confidence"}}
+                                                                            {{if gt .Confidence 0.9}}
+                                                                                <span class="text-green-600 font-bold text-xs">({{printf "%.1f" (mul .Confidence 100)}}%)</span>
+                                                                            {{else if and (ge .Confidence 0.8) (le .Confidence 0.9)}}
+                                                                                <span class="text-blue-600 text-xs">({{printf "%.1f" (mul .Confidence 100)}}%)</span>
+                                                                            {{else}}
+                                                                                <span class="text-red-600 font-bold text-xs">({{printf "%.1f" (mul .Confidence 100)}}%)</span>
+                                                                            {{end}}
+                                                                        {{else if eq $.displayMode "counter"}}
+                                                                            {{if eq .Counter 1}}
+                                                                                <span class="text-gray-500 font-bold text-xs">{{.Counter}}</span>
+                                                                            {{else if and (ge .Counter 2) (le .Counter 4)}}
+                                                                                <span class="text-blue-500 font-bold text-xs">{{.Counter}}</span>
+                                                                            {{else if and (ge .Counter 5) (le .Counter 7)}}
+                                                                                <span class="text-orange-500 font-bold text-xs">{{.Counter}}</span>
+                                                                            {{else if and (ge .Counter 8) (le .Counter 15)}}
+                                                                                <span class="text-purple-600 font-bold text-xs">{{.Counter}}</span>
+                                                                            {{else if gt .Counter 15}}
+                                                                                <span class="text-red-600 font-bold text-xs">{{.Counter}}</span>
+                                                                            {{else}}
+                                                                                <span class="text-green-600 font-bold text-xs">{{.Counter}}</span>
+                                                                            {{end}}
+                                                                        {{else if eq $.displayMode "dict"}}
+                                                                            {{if .Translation}}
+                                                                                <span class="text-indigo-600 font-bold text-xs block translation-text" data-translation="{{removeNewlines .Translation}}"></span>
+                                                                            {{else}}
+                                                                                <span class="text-gray-400 font-bold text-xs">📖</span>
+                                                                            {{end}}
+                                                                        {{end}}
+                                                                    </div>
+                                                                {{end}}
+                                                            </div>
+                                                        </div>
+                                                    {{end}}
+                                                </div>
+                                            {{end}}
+                                        </div>
+                                    </div>
+                                {{end}}
+                            </div>
+                        {{end}}
+                    {{end}}
+                {{end}}
+            </div>
+        </div>
+    </div>
+{{ else }}
+    <div class="bg-white rounded-lg shadow-xl space-y-4">
+        <div class="p-3">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="text-sm font-semibold text-gray-700 flex items-center gap-1">
+                    <i class="fas fa-list text-green-600"></i>
+                    详细句子分析
+                </h2>
+                <input type="checkbox" class="toggle" id="toggleSentence"/>
+            </div>
+        </div>
+    </div>
+{{ end }}
+
+<script>
+    // 频道切换函数
+    function switchChannel(channelId) {
+        // 获取当前URL
+        const currentUrl = new URL(window.location.href);
+
+        // 更新currentChannel参数
+        currentUrl.searchParams.set('currentChannel', channelId.toString());
+
+        // 更新浏览器URL（不刷新页面）
+        window.history.pushState({}, '', currentUrl.toString());
+
+        // 重新加载页面以应用新的频道选择
+        window.location.reload();
+    }
+
+    // 显示模式切换函数
+    function switchDisplayMode(mode) {
+        // 获取当前URL
+        const currentUrl = new URL(window.location.href);
+
+        // 更新displayMode参数
+        currentUrl.searchParams.set('displayMode', mode);
+
+        // 更新浏览器URL（不刷新页面）
+        window.history.pushState({}, '', currentUrl.toString());
+
+        // 重新加载页面以应用新的模式
+        window.location.reload();
+    }
+
+    // 处理翻译文本的换行
+    document.addEventListener('DOMContentLoaded', function() {
+        const translationElements = document.querySelectorAll('.translation-text');
+        translationElements.forEach(function(element) {
+            const translation = element.getAttribute('data-translation');
+            if (translation) {
+                // 将 \n 替换为 <br> 标签
+                const formattedTranslation = translation.replace(/\\n/g, '<br>');
+                element.innerHTML = formattedTranslation;
+            }
+        });
+    });
+
+    // 内容显示切换
+    const toggleSentence = document.getElementById('toggleSentence');
+    if (toggleSentence) {
+        toggleSentence.addEventListener('change', function () {
+            // 获取当前复选框状态（true/false）
+            const isChecked = this.checked;
+            // 获取当前URL
+            const currentUrl = new URL(window.location.href);
+
+            // 更新URL参数
+            // 默认开启（true），只有明确关闭时才添加false参数
+            if (isChecked) {
+                // 开启状态：删除参数或设置为true
+                currentUrl.searchParams.delete('toggleSentence');
+            } else {
+                // 关闭状态：明确设置为false
+                currentUrl.searchParams.set('toggleSentence', 'false');
+            }
+            // 更新浏览器URL（不刷新页面）
+            window.history.pushState({}, '', currentUrl.toString());
+            // 重新加载页面以应用新的状态
+            window.location.reload();
+        });
+    }
+</script>

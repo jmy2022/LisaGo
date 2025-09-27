@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "348872331871",
+    "project_id": "coloringandy",
+    "storage_bucket": "coloringandy.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:348872331871:android:5b1797d77d33ba869f01ea",
+        "android_client_info": {
+          "package_name": "com.nonopop.coloring.andy"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "348872331871-nqmc1oodcet978nt7rlphor3u98sf1u1.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA1tsAeyOJFt0jaqBwvT8v7Drkpn9SajAc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "348872331871-nqmc1oodcet978nt7rlphor3u98sf1u1.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,6 @@
+# 文本文件统一使用LF存储，检出时根据系统转换
+* text=auto
+
+# 特定文件强制使用LF
+*.go text eol=lf
+*.gohtml text eol=lf

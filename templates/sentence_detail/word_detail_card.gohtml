@@ -1,0 +1,246 @@
+{{/* 详细词汇卡片 - 包含词典信息 */}}
+<div class="word-card bg-gray-50 p-3 rounded-lg border-l-4 {{if .keyword}}border-yellow-500 bg-yellow-50{{else}}border-blue-500{{end}} transition-all duration-200 ease-in-out hover:-translate-y-0.5 hover:shadow-lg break-words h-80 flex flex-col {{if .keyword}}keyword-card{{end}}">
+    <!-- 固定头部 -->
+    <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+            <span class="font-medium text-lg">{{.word}}</span>
+            <!-- 关键词 Toggle -->
+            <button type="button" 
+                    class="keyword-toggle-btn" 
+                    onclick="toggleKeyword('{{.wordId}}', {{if .keyword}}false{{else}}true{{end}})"
+                    title="{{if .keyword}}取消关键词标记{{else}}标记为关键词{{end}}">
+                {{if .keyword}}
+                    <i class="fas fa-star text-yellow-600"></i>
+                {{else}}
+                    <i class="far fa-star text-gray-400"></i>
+                {{end}}
+            </button>
+            <input type="checkbox" 
+                   class="keyword-toggle hidden" 
+                   data-word-id="{{.wordId}}"
+                   {{if .keyword}}checked{{end}} />
+        </div>
+        <button onclick="playWordAudio('{{.wordId}}')" 
+                class="btn btn-xs btn-outline btn-primary">
+            <i class="fas fa-play"></i>
+        </button>
+    </div>
+    
+    <!-- 固定信息 -->
+    <div class="text-xs text-gray-500 mb-2">
+        <div class="flex justify-between">
+            <span>置信度: {{printf "%.2f" .confidence}}</span>
+            <span>出现次数: {{.counter}}</span>
+        </div>
+        <div class="flex justify-between mt-1">
+            <span>时长: <span class="text-green-600 font-medium">{{int .duration}}ms</span></span>
+            <span>位置: [{{int .offset}}ms - {{add (int .offset) (int .duration)}}ms]</span>
+        </div>
+
+        {{if .details}}
+        <div class="flex justify-between mt-1">
+            {{if .details.phonetic}}
+                <span >音标:[<span class="text-purple-600">{{.details.phonetic}}</span>]</span>
+            {{end}}
+            {{if .details.pos}}
+                <div class="flex items-center gap-1">
+                    <span class="font-medium">词性:</span>
+                    {{range $index, $posItem := (split .details.pos "/")}}
+                        {{if ne (trim $posItem) ""}}
+                            {{$posParts := split $posItem ":"}}
+                            {{if eq (len $posParts) 2}}
+                                {{$posType := index $posParts 0}}
+                                {{$posPercent := index $posParts 1}}
+                                {{if eq $posType "n"}}
+                                    <span class="inline-block bg-blue-100 text-blue-800 text-xs px-1 py-0.5 rounded" title="名词">名词:{{$posPercent}}%</span>
+                                {{else if eq $posType "v"}}
+                                    <span class="inline-block bg-red-100 text-red-800 text-xs px-1 py-0.5 rounded" title="动词">动词:{{$posPercent}}%</span>
+                                {{else if eq $posType "a"}}
+                                    <span class="inline-block bg-green-100 text-green-800 text-xs px-1 py-0.5 rounded" title="形容词">形容词:{{$posPercent}}%</span>
+                                {{else if eq $posType "r"}}
+                                    <span class="inline-block bg-purple-100 text-purple-800 text-xs px-1 py-0.5 rounded" title="副词">副词:{{$posPercent}}%</span>
+                                {{else if eq $posType "p"}}
+                                    <span class="inline-block bg-pink-100 text-pink-800 text-xs px-1 py-0.5 rounded" title="介词">介词:{{$posPercent}}%</span>
+                                {{else if eq $posType "d"}}
+                                    <span class="inline-block bg-yellow-100 text-yellow-800 text-xs px-1 py-0.5 rounded" title="限定词">限定词:{{$posPercent}}%</span>
+                                {{else if eq $posType "c"}}
+                                    <span class="inline-block bg-indigo-100 text-indigo-800 text-xs px-1 py-0.5 rounded" title="连词">连词:{{$posPercent}}%</span>
+                                {{else if eq $posType "u"}}
+                                    <span class="inline-block bg-teal-100 text-teal-800 text-xs px-1 py-0.5 rounded" title="感叹词">感叹词:{{$posPercent}}%</span>
+                                {{else if eq $posType "e"}}
+                                    <span class="inline-block bg-cyan-100 text-cyan-800 text-xs px-1 py-0.5 rounded" title="存在词">存在词:{{$posPercent}}%</span>
+                                {{else if eq $posType "i"}}
+                                    <span class="inline-block bg-orange-100 text-orange-800 text-xs px-1 py-0.5 rounded" title="介词">介词:{{$posPercent}}%</span>
+                                {{else if eq $posType "j"}}
+                                    <span class="inline-block bg-lime-100 text-lime-800 text-xs px-1 py-0.5 rounded" title="形容词">形容词:{{$posPercent}}%</span>
+                                {{else if eq $posType "m"}}
+                                    <span class="inline-block bg-amber-100 text-amber-800 text-xs px-1 py-0.5 rounded" title="数词">数词:{{$posPercent}}%</span>
+                                {{else if eq $posType "q"}}
+                                    <span class="inline-block bg-rose-100 text-rose-800 text-xs px-1 py-0.5 rounded" title="量词">量词:{{$posPercent}}%</span>
+                                {{else if eq $posType "t"}}
+                                    <span class="inline-block bg-violet-100 text-violet-800 text-xs px-1 py-0.5 rounded" title="时间词">时间词:{{$posPercent}}%</span>
+                                {{else if eq $posType "f"}}
+                                    <span class="inline-block bg-emerald-100 text-emerald-800 text-xs px-1 py-0.5 rounded" title="方位词">方位词:{{$posPercent}}%</span>
+                                {{else if eq $posType "s"}}
+                                    <span class="inline-block bg-sky-100 text-sky-800 text-xs px-1 py-0.5 rounded" title="处所词">处所词:{{$posPercent}}%</span>
+                                {{else if eq $posType "w"}}
+                                    <span class="inline-block bg-stone-100 text-stone-800 text-xs px-1 py-0.5 rounded" title="标点符号">标点:{{$posPercent}}%</span>
+                                {{else if eq $posType "x"}}
+                                    <span class="inline-block bg-neutral-100 text-neutral-800 text-xs px-1 py-0.5 rounded" title="非语素字">非语素:{{$posPercent}}%</span>
+                                {{else if eq $posType "y"}}
+                                    <span class="inline-block bg-zinc-100 text-zinc-800 text-xs px-1 py-0.5 rounded" title="语素">语素:{{$posPercent}}%</span>
+                                {{else if eq $posType "z"}}
+                                    <span class="inline-block bg-slate-100 text-slate-800 text-xs px-1 py-0.5 rounded" title="状态词">状态词:{{$posPercent}}%</span>
+                                {{else}}
+                                    <span class="inline-block bg-gray-100 text-gray-800 text-xs px-1 py-0.5 rounded" title="{{$posType}}">{{$posType}}:{{$posPercent}}%</span>
+                                {{end}}
+                            {{end}}
+                        {{end}}
+                    {{end}}
+                </div>
+            {{end}}
+        </div>
+        {{if .details.tag}}
+        <div class="flex justify-between mt-1">
+            <div class="flex items-center gap-1">
+                <span class="font-medium">考试分类:</span>
+                {{range $index, $tag := (split .details.tag " ")}}
+                    {{if ne (trim $tag) ""}}
+                        {{$tagUpper := upper (trim $tag)}}
+                        {{if eq $tagUpper "CET4"}}
+                            <span class="inline-block bg-blue-100 text-blue-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "CET6"}}
+                            <span class="inline-block bg-indigo-100 text-indigo-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "TOEFL"}}
+                            <span class="inline-block bg-green-100 text-green-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "IELTS"}}
+                            <span class="inline-block bg-purple-100 text-purple-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "GRE"}}
+                            <span class="inline-block bg-red-100 text-red-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "GMAT"}}
+                            <span class="inline-block bg-pink-100 text-pink-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "SAT"}}
+                            <span class="inline-block bg-yellow-100 text-yellow-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "ACT"}}
+                            <span class="inline-block bg-teal-100 text-teal-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "ZK"}}
+                            <span class="inline-block bg-cyan-100 text-cyan-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "GK"}}
+                            <span class="inline-block bg-lime-100 text-lime-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else if eq $tagUpper "KY"}}
+                            <span class="inline-block bg-amber-100 text-amber-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{else}}
+                            <span class="inline-block bg-gray-100 text-gray-800 text-xs px-1 py-0.5 rounded">{{$tagUpper}}</span>
+                        {{end}}
+                    {{end}}
+                {{end}}
+            </div>
+        </div>
+        {{end}}
+        
+        {{if or (or (gt .details.bnc 0) (gt .details.frq 0)) (or (gt .details.collins 0) (gt .details.oxford 0))}}
+        <div class="flex justify-between mt-1">
+            <div class="flex items-center gap-2">
+                {{if gt .details.bnc 0}}
+                    <span class="text-xs">
+                        <span class="font-medium">BNC:</span> 
+                        <span class="bg-slate-100 text-slate-800 px-1 py-0.5 rounded text-xs">{{.details.bnc}}</span>
+                    </span>
+                {{end}}
+                {{if gt .details.frq 0}}
+                    <span class="text-xs">
+                        <span class="font-medium">FRQ:</span> 
+                        <span class="bg-emerald-100 text-emerald-800 px-1 py-0.5 rounded text-xs">{{.details.frq}}</span>
+                    </span>
+                {{end}}
+            </div>
+            <div class="flex items-center gap-2">
+                {{if gt .details.collins 0}}
+                    <span class="text-xs">
+                        <span class="font-medium">Collins:</span> 
+                        <span class="bg-yellow-100 text-yellow-800 px-1 py-0.5 rounded text-xs">{{.details.collins}}</span>
+                    </span>
+                {{end}}
+                {{if gt .details.oxford 0}}
+                    <span class="text-xs">
+                        <span class="font-medium">Oxford:</span> 
+                        <span class="bg-blue-100 text-blue-800 px-1 py-0.5 rounded text-xs">{{.details.oxford}}</span>
+                    </span>
+                {{end}}
+            </div>
+        </div>
+        {{end}}
+        
+        {{if .details.exchange}}
+        <div class="mt-2 p-2 bg-gray-50 border border-gray-200 rounded-lg">
+            <div class="text-xs">
+                <span class="font-medium text-gray-700">词形变化:</span>
+                <div class="flex flex-wrap gap-1 mt-1">
+                    {{range $index, $form := (split .details.exchange "/")}}
+                        {{if ne (trim $form) ""}}
+                            {{$parts := split $form ":"}}
+                            {{if eq (len $parts) 2}}
+                                {{$type := index $parts 0}}
+                                {{$word := index $parts 1}}
+                                {{if eq $type "p"}}
+                                    <span class="inline-block bg-red-100 text-red-800 text-xs px-1 py-0.5 rounded" title="过去式">过去式:{{$word}}</span>
+                                {{else if eq $type "d"}}
+                                    <span class="inline-block bg-orange-100 text-orange-800 text-xs px-1 py-0.5 rounded" title="过去分词">过去分词:{{$word}}</span>
+                                {{else if eq $type "i"}}
+                                    <span class="inline-block bg-blue-100 text-blue-800 text-xs px-1 py-0.5 rounded" title="现在分词">现在分词:{{$word}}</span>
+                                {{else if eq $type "3"}}
+                                    <span class="inline-block bg-green-100 text-green-800 text-xs px-1 py-0.5 rounded" title="第三人称单数">三单:{{$word}}</span>
+                                {{else if eq $type "r"}}
+                                    <span class="inline-block bg-purple-100 text-purple-800 text-xs px-1 py-0.5 rounded" title="比较级">比较级:{{$word}}</span>
+                                {{else if eq $type "t"}}
+                                    <span class="inline-block bg-pink-100 text-pink-800 text-xs px-1 py-0.5 rounded" title="最高级">最高级:{{$word}}</span>
+                                {{else if eq $type "s"}}
+                                    <span class="inline-block bg-indigo-100 text-indigo-800 text-xs px-1 py-0.5 rounded" title="复数形式">复数:{{$word}}</span>
+                                {{else if eq $type "0"}}
+                                    <span class="inline-block bg-gray-100 text-gray-800 text-xs px-1 py-0.5 rounded" title="原形">原形:{{$word}}</span>
+                                {{else if eq $type "1"}}
+                                    <span class="inline-block bg-yellow-100 text-yellow-800 text-xs px-1 py-0.5 rounded" title="变换形式">变换:{{$word}}</span>
+                                {{else}}
+                                    <span class="inline-block bg-gray-100 text-gray-800 text-xs px-1 py-0.5 rounded" title="{{$type}}">{{$type}}:{{$word}}</span>
+                                {{end}}
+                            {{end}}
+                        {{end}}
+                    {{end}}
+                </div>
+            </div>
+        </div>
+        {{end}}
+        {{end}}
+    </div>
+
+    <!-- 翻译区域 -->
+    {{if .translation}}
+    <div class="text-xs text-gray-600 mb-2">
+        <span class="font-medium">当前翻译:</span>
+        <span class="text-blue-600">{{removeNewlines .translation}}</span>
+    </div>
+    {{end}}
+
+    
+    
+    <!-- 可滚动内容区域 -->
+    {{if .details}}
+    <div class="flex-1 overflow-y-auto min-h-0">
+        <div class="text-xs text-gray-600 space-y-1">
+            {{if .details.definition}}
+            <div><span class="font-medium">释义:</span> <span class="text-gray-700">{{removeNewlines .details.definition}}</span></div>
+            {{end}}
+            {{if .details.translation}}
+            <div><span class="font-medium">翻译:</span> <span class="text-blue-600">{{removeNewlines .details.translation}}</span></div>
+            {{end}}
+        </div>
+    </div>
+    {{else}}
+    <div class="flex-1 flex items-center">
+        <div class="text-xs text-gray-500">
+            <i class="fas fa-info-circle mr-1"></i>词典中未找到该单词
+        </div>
+    </div>
+    {{end}}
+</div>
+

@@ -1,0 +1,669 @@
+
+{{if .video.Mp3Url}}
+    <div id="audioPlayer"
+         class="w-full px-10 z-50 transition-all duration-300 ease-in-out flex items-center justify-between gap-4">
+        <!-- 播放控制 -->
+        <div class="flex items-center gap-3 flex-shrink-0">
+            <button id="playPauseBtn" class="btn btn-circle btn-primary btn-sm">
+                <i id="playIcon" class="fas fa-play"></i>
+            </button>
+            <span class="text-xs opacity-70">音频播放</span>
+        </div>
+        
+        <!-- 进度条 - 尽可能长 -->
+        <div class="flex-1 flex items-center gap-3">
+            <span id="currentTime" class="text-xs opacity-70 w-12 text-center">0:00</span>
+            <div class="flex-1 relative">
+                <input type="range" id="progressBar"
+                       class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="0"
+                       max="100" value="0">
+            </div>
+            <span id="duration" class="text-xs opacity-70 w-12 text-center">0:00</span>
+        </div>
+        
+        <!-- 音量控制 -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="volumeBtn" class="btn btn-ghost btn-sm">
+                <i class="fas fa-volume-up"></i>
+            </button>
+            <input type="range" id="volumeSlider"
+                   class="w-16 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" min="0" max="100"
+                   value="100">
+        </div>
+        
+        <!-- 跟随开关控制 -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="followBtn" class="btn btn-ghost btn-sm" title="自动跟随当前句子">
+                <i id="followIcon" class="fas fa-crosshairs"></i>
+            </button>
+            <span class="text-xs opacity-70">跟随</span>
+        </div>
+    </div>
+{{else}}
+    <h1>没有mp3了，错误啊</h1>
+{{end}}
+
+
+
+
+<!-- JavaScript for Audio Player -->
+{{if .video.Mp3Url}}
+    <script>
+        // 全局变量
+        let audio;
+        let isPlaying = false;
+        let isFollowEnabled = false; // 跟随开关
+        let lastHighlightedSentence = -1; // 上次高亮的句子索引
+        let sentenceData = []; // 存储所有句子数据，提高性能
+        let highlightDebounceTimer = null; // 高亮防抖定时器
+        let scrollDebounceTimer = null; // 滚动防抖定时器
+
+        // 解析时间数据 - 简化版本
+        function parseTime(timeStr) {
+            if (!timeStr) return 0;
+            const parsed = parseFloat(timeStr);
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        // 格式化时间显示
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // 跳转到指定句子
+        function seekToSentence(offsetMs) {
+            if (!audio) return;
+            const timeInSeconds = offsetMs / 1000; // 转换为秒
+            // console.log('跳转到时间:', timeInSeconds, '秒, offsetMs:', offsetMs);
+            audio.currentTime = timeInSeconds;
+        }
+
+        // 通过UUID查找句子
+        function findSentenceById(uuid) {
+            return sentenceData.find(sentence => sentence.id === uuid);
+        }
+
+        // 通过UUID跳转到句子
+        function seekToSentenceById(uuid) {
+            const sentence = findSentenceById(uuid);
+            if (sentence) {
+                seekToSentence(sentence.offset);
+                highlightSentence(sentence.index);
+                return true;
+            } else {
+                console.warn('未找到UUID为', uuid, '的句子');
+                return false;
+            }
+        }
+
+        // 初始化句子数据 - 适配新的HTML结构
+        function initializeSentenceData() {
+            const sentenceBlocks = document.querySelectorAll('.sentence-block');
+            sentenceData = [];
+
+            // console.log('开始初始化句子数据，找到', sentenceBlocks.length, '个句子块');
+
+            sentenceBlocks.forEach((block, index) => {
+                const offset = parseTime(block.dataset.offset);
+                const duration = parseTime(block.dataset.duration);
+                const channel = parseInt(block.dataset.channel) || 0;
+                const sentenceId = block.dataset.sentenceId || '';
+
+                sentenceData.push({
+                    index: index,
+                    block: block,
+                    offset: offset,
+                    duration: duration,
+                    endTime: offset + duration,
+                    channel: channel,
+                    id: sentenceId
+                });
+            });
+
+            // console.log('初始化句子数据完成，共', sentenceData.length, '个句子');
+        }
+
+        // 高亮指定句子 - 适配新的HTML结构
+        function highlightSentence(sentenceIndex) {
+            sentenceData.forEach((sentence, index) => {
+                const block = sentence.block;
+                if (index === sentenceIndex) {
+                    // 高亮样式
+                    block.style.borderColor = '#3b82f6'; // 蓝色边框
+                    block.style.backgroundColor = '#f0f9ff'; // 浅蓝色背景
+                    block.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.2)'; // 蓝色阴影
+                } else {
+                    // 恢复默认样式
+                    block.style.borderColor = '#e5e7eb'; // 恢复默认边框
+                    block.style.backgroundColor = 'transparent'; // 恢复默认背景
+                    block.style.boxShadow = 'none'; // 移除阴影
+                }
+            });
+        }
+
+        // 高亮句子下边框 - 用于空白时间段提示
+        function highlightSentenceBottomBorder(sentenceIndex) {
+            sentenceData.forEach((sentence, index) => {
+                const block = sentence.block;
+                if (index === sentenceIndex) {
+                    // 只高亮下边框
+                    block.style.borderBottomColor = '#3b82f6'; // 蓝色下边框
+                    block.style.borderBottomWidth = '3px'; // 加粗下边框
+                    block.style.borderBottomStyle = 'solid';
+                    // 保持其他边框为默认
+                    block.style.borderTopColor = '#e5e7eb';
+                    block.style.borderLeftColor = '#e5e7eb';
+                    block.style.borderRightColor = '#e5e7eb';
+                    block.style.backgroundColor = 'transparent';
+                    block.style.boxShadow = 'none';
+                } else {
+                    // 恢复默认样式
+                    block.style.borderColor = '#e5e7eb';
+                    block.style.borderBottomWidth = '1px';
+                    block.style.backgroundColor = 'transparent';
+                    block.style.boxShadow = 'none';
+                }
+            });
+        }
+
+        // 清除所有高亮
+        function clearAllHighlights() {
+            sentenceData.forEach((sentence) => {
+                const block = sentence.block;
+                block.style.borderColor = '#e5e7eb';
+                block.style.borderBottomWidth = '1px';
+                block.style.backgroundColor = 'transparent';
+                block.style.boxShadow = 'none';
+            });
+        }
+
+        // 滚动到句子位置 - 使用主内容区域作为滚动容器
+        function scrollToSentence(sentenceIndex) {
+            if (!isFollowEnabled) {
+                // console.log('跟随功能未启用，跳过滚动');
+                return;
+            }
+
+            if (sentenceIndex < 0 || sentenceIndex >= sentenceData.length) {
+                // console.warn('句子索引超出范围:', sentenceIndex);
+                return;
+            }
+
+            const targetBlock = sentenceData[sentenceIndex].block;
+            if (!targetBlock) {
+                // console.warn('未找到目标句子块:', sentenceIndex);
+                return;
+            }
+
+            // 查找主内容区域作为滚动容器
+            const container = document.querySelector('.flex-1.flex.flex-col.overflow-y-auto');
+            if (!container) {
+                // console.warn('未找到主内容滚动容器');
+                return;
+            }
+
+            // 确保目标块可见
+            if (!targetBlock.offsetParent) {
+                // console.warn('目标句子块不可见');
+                return;
+            }
+
+            // 计算目标位置
+            const containerRect = container.getBoundingClientRect();
+            const blockRect = targetBlock.getBoundingClientRect();
+
+            // 计算滚动位置，使句子块位于视口中央偏上位置
+            const targetScrollTop = container.scrollTop + blockRect.top - containerRect.top - (containerRect.height * 0.25);
+
+            // 添加边界检查
+            const maxScrollTop = container.scrollHeight - container.clientHeight;
+            const finalScrollTop = Math.max(0, Math.min(targetScrollTop, maxScrollTop));
+
+            // 平滑滚动到目标位置
+            container.scrollTo({
+                top: finalScrollTop,
+                behavior: 'smooth'
+            });
+
+            // console.log(`滚动到句子 ${sentenceIndex}，目标位置: ${finalScrollTop}，最大滚动: ${maxScrollTop}，容器: 主内容区域`);
+        }
+
+        // 显示提示消息
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 z-50 px-4 py-2 rounded-lg text-white text-sm font-medium transition-all duration-300 transform translate-x-full`;
+
+            // 根据类型设置颜色
+            switch (type) {
+                case 'success':
+                    toast.className += ' bg-green-500';
+                    break;
+                case 'error':
+                    toast.className += ' bg-red-500';
+                    break;
+                case 'warning':
+                    toast.className += ' bg-yellow-500';
+                    break;
+                default:
+                    toast.className += ' bg-blue-500';
+            }
+
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            // 显示动画
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full');
+            }, 100);
+
+            // 3秒后自动隐藏
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 3000);
+        }
+
+        // 高亮当前播放的句子
+        function highlightCurrentSentence(currentTime) {
+            // 防抖处理，避免频繁调用
+            if (highlightDebounceTimer) {
+                clearTimeout(highlightDebounceTimer);
+            }
+
+            highlightDebounceTimer = setTimeout(() => {
+                highlightCurrentSentenceInternal(currentTime);
+            }, 50);
+        }
+
+        // 内部高亮函数
+        function highlightCurrentSentenceInternal(currentTime) {
+            const currentTimeInMs = currentTime * 1000; // 转换为毫秒
+
+            // 检查是否最近有点击事件，如果有则跳过自动高亮
+            if (window.lastClickTime && (Date.now() - window.lastClickTime) < 1000) {
+                // console.log('检测到最近点击事件，跳过自动高亮');
+                return;
+            }
+
+            // console.log('当前时间:', currentTime, '秒 (', currentTimeInMs, '毫秒)');
+
+            // 找到当前时间对应的句子
+            let sentenceToHighlight = -1;
+            let bestMatch = null;
+            let minDistance = Infinity;
+            let isInGap = false; // 是否在空白时间段内
+            let previousSentenceIndex = -1; // 前一个句子的索引
+
+            sentenceData.forEach((sentence, index) => {
+                // 检查当前时间是否在句子时间范围内
+                if (currentTimeInMs >= sentence.offset && currentTimeInMs <= sentence.endTime) {
+                    // 计算到句子中心点的距离
+                    const centerTime = sentence.offset + sentence.duration / 2;
+                    const distance = Math.abs(currentTimeInMs - centerTime);
+
+                    if (distance < minDistance) {
+                        minDistance = distance;
+                        bestMatch = sentence;
+                        sentenceToHighlight = index;
+                        isInGap = false;
+                    }
+                }
+            });
+
+            // 如果没有找到匹配的句子，检查是否在空白时间段内
+            if (sentenceToHighlight === -1) {
+                // 找到前一个结束的句子
+                for (let i = sentenceData.length - 1; i >= 0; i--) {
+                    const sentence = sentenceData[i];
+                    if (currentTimeInMs > sentence.endTime) {
+                        // 检查是否在下一个句子开始之前
+                        const nextSentence = sentenceData[i + 1];
+                        if (!nextSentence || currentTimeInMs < nextSentence.offset) {
+                            previousSentenceIndex = i;
+                            isInGap = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // console.log('最终高亮句子:', sentenceToHighlight, '是否在空白时间段:', isInGap, '前一个句子索引:', previousSentenceIndex);
+
+            // 应用高亮
+            if (isInGap && previousSentenceIndex !== -1) {
+                // 在空白时间段内，高亮前一个句子的下边框
+                highlightSentenceBottomBorder(previousSentenceIndex);
+            } else if (sentenceToHighlight !== -1) {
+                // 正常高亮当前句子
+                sentenceData.forEach((sentence, index) => {
+                    const block = sentence.block;
+                    if (index === sentenceToHighlight) {
+                        // console.log(`高亮句子 ${index}`);
+                        block.style.borderColor = '#3b82f6'; // 蓝色边框
+                        block.style.backgroundColor = '#f0f9ff'; // 浅蓝色背景
+                        block.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.2)'; // 蓝色阴影
+                    } else {
+                        block.style.borderColor = '#e5e7eb'; // 恢复默认边框
+                        block.style.backgroundColor = 'transparent'; // 恢复默认背景
+                        block.style.boxShadow = 'none'; // 移除阴影
+                    }
+                });
+            } else {
+                // 清除所有高亮
+                clearAllHighlights();
+            }
+
+            // 处理跟随功能
+            const targetSentenceIndex = isInGap ? previousSentenceIndex : sentenceToHighlight;
+            if (targetSentenceIndex !== -1 && targetSentenceIndex !== lastHighlightedSentence) {
+                lastHighlightedSentence = targetSentenceIndex;
+
+                if (isFollowEnabled) {
+                    // 防抖滚动
+                    if (scrollDebounceTimer) {
+                        clearTimeout(scrollDebounceTimer);
+                    }
+                    scrollDebounceTimer = setTimeout(() => {
+                        scrollToSentence(targetSentenceIndex);
+                    }, 200);
+                }
+            }
+        }
+
+        // 更新音量图标
+        function updateVolumeIcon() {
+            const volumeIcon = document.querySelector('#volumeBtn i');
+            if (!volumeIcon) return;
+            
+            const currentVolume = audio.volume;
+            if (currentVolume === 0) {
+                volumeIcon.className = 'fas fa-volume-mute';
+            } else if (currentVolume < 0.5) {
+                volumeIcon.className = 'fas fa-volume-down';
+            } else {
+                volumeIcon.className = 'fas fa-volume-up';
+            }
+        }
+
+        // 添加句子块按钮事件 - 适配新的HTML结构
+        function addSentenceButtonEvents() {
+            sentenceData.forEach((sentence, index) => {
+                const block = sentence.block;
+
+                // 查找按钮 - 适配新的HTML结构
+                const syncBtn = block.querySelector('.btn-primary');
+                const exportAudioBtn = block.querySelector('.btn-success');
+                const exportVideoBtn = block.querySelector('.btn-secondary');
+
+                if (syncBtn) {
+                    syncBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+
+                        // 高亮当前句子
+                        highlightSentence(index);
+
+                        // 跳转到句子开始位置
+                        seekToSentence(sentence.offset);
+
+                        // 显示成功提示
+                        showToast('音轨已同步到句子开始位置', 'success');
+                    });
+                }
+
+                if (exportAudioBtn) {
+                    exportAudioBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        showToast('音频导出功能开发中...', 'info');
+                    });
+                }
+
+                if (exportVideoBtn) {
+                    exportVideoBtn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        showToast('视频导出功能开发中...', 'info');
+                    });
+                }
+            });
+        }
+
+        // 初始化播放器
+        document.addEventListener('DOMContentLoaded', function () {
+            // 创建音频对象
+            audio = new Audio('{{.video.Mp3Url}}');
+
+            // 从localStorage恢复播放器设置
+            function restorePlayerSettings() {
+                try {
+                    const settings = JSON.parse(localStorage.getItem('video_player_settings') || '{}');
+                    
+                    // 恢复音量设置
+                    if (settings.volume !== undefined) {
+                        audio.volume = settings.volume;
+                        const volumeSlider = document.getElementById('volumeSlider');
+                        if (volumeSlider) {
+                            volumeSlider.value = settings.volume * 100;
+                        }
+                        updateVolumeIcon();
+                    }
+                    
+                    // 恢复跟随状态
+                    if (settings.followEnabled !== undefined) {
+                        isFollowEnabled = settings.followEnabled;
+                        const followBtn = document.getElementById('followBtn');
+                        const followIcon = document.getElementById('followIcon');
+                        if (followBtn && followIcon) {
+                            if (isFollowEnabled) {
+                                followIcon.className = 'fas fa-crosshairs text-green-600';
+                            } else {
+                                followIcon.className = 'fas fa-crosshairs';
+                            }
+                        }
+                    }
+                    
+                    console.log('播放器设置已恢复:', settings);
+                } catch (error) {
+                    console.error('恢复播放器设置失败:', error);
+                }
+            }
+
+            // 保存播放器设置到localStorage
+            function savePlayerSettings() {
+                try {
+                    const settings = {
+                        volume: audio.volume,
+                        followEnabled: isFollowEnabled,
+                        timestamp: Date.now()
+                    };
+                    localStorage.setItem('video_player_settings', JSON.stringify(settings));
+                } catch (error) {
+                    console.error('保存播放器设置失败:', error);
+                }
+            }
+
+
+            // 获取DOM元素
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const playIcon = document.getElementById('playIcon');
+            const progressBar = document.getElementById('progressBar');
+            const currentTimeSpan = document.getElementById('currentTime');
+            const durationSpan = document.getElementById('duration');
+            const volumeBtn = document.getElementById('volumeBtn');
+            const volumeSlider = document.getElementById('volumeSlider');
+            const followBtn = document.getElementById('followBtn');
+            const followIcon = document.getElementById('followIcon');
+
+            // 检查必要的元素是否存在
+            if (!playPauseBtn || !playIcon || !progressBar || !currentTimeSpan || !durationSpan || !volumeBtn || !volumeSlider || !followBtn || !followIcon) {
+                console.error('播放器控件元素未找到');
+                return;
+            }
+
+            // 初始化句子数据
+            initializeSentenceData();
+
+            // 添加句子块按钮事件
+            addSentenceButtonEvents();
+
+            // 恢复播放器设置
+            restorePlayerSettings();
+
+            // 播放/暂停按钮事件
+            playPauseBtn.addEventListener('click', function () {
+                if (isPlaying) {
+                    audio.pause();
+                    playIcon.className = 'fas fa-play';
+                    isPlaying = false;
+                } else {
+                    audio.play();
+                    playIcon.className = 'fas fa-pause';
+                    isPlaying = true;
+                }
+            });
+
+            // 跟随开关按钮事件
+            followBtn.addEventListener('click', function () {
+                isFollowEnabled = !isFollowEnabled;
+                if (isFollowEnabled) {
+                    followIcon.className = 'fas fa-crosshairs text-green-600';
+                    // console.log('启用句子跟随功能');
+
+                    // 如果当前有高亮的句子，立即滚动到该句子
+                    if (lastHighlightedSentence !== -1) {
+                        setTimeout(() => {
+                            scrollToSentence(lastHighlightedSentence);
+                        }, 50);
+                    }
+                } else {
+                    followIcon.className = 'fas fa-crosshairs';
+                    // console.log('禁用句子跟随功能');
+                }
+                
+                // 保存播放器设置
+                savePlayerSettings();
+            });
+
+            // 音频元数据加载完成
+            audio.addEventListener('loadedmetadata', function () {
+                durationSpan.textContent = formatTime(audio.duration);
+            });
+
+            // 时间更新事件
+            audio.addEventListener('timeupdate', function () {
+                const progress = (audio.currentTime / audio.duration) * 100;
+                progressBar.value = progress;
+                currentTimeSpan.textContent = formatTime(audio.currentTime);
+
+                // 高亮当前句子
+                highlightCurrentSentence(audio.currentTime);
+            });
+
+            // 音频播放结束
+            audio.addEventListener('ended', function () {
+                playIcon.className = 'fas fa-play';
+                isPlaying = false;
+                progressBar.value = 0;
+                currentTimeSpan.textContent = '0:00';
+            });
+
+            // 进度条控制
+            progressBar.addEventListener('input', function () {
+                const time = (progressBar.value / 100) * audio.duration;
+                audio.currentTime = time;
+            });
+
+            // 音量控制
+            volumeSlider.addEventListener('input', function () {
+                const volume = volumeSlider.value / 100;
+                audio.volume = volume;
+                updateVolumeIcon();
+                
+                // 保存播放器设置
+                savePlayerSettings();
+            });
+
+            // 音量按钮
+            volumeBtn.addEventListener('click', function () {
+                const currentVolume = audio.volume;
+                if (currentVolume > 0) {
+                    audio.volume = 0;
+                    volumeSlider.value = 0;
+                } else {
+                    audio.volume = 1;
+                    volumeSlider.value = 100;
+                }
+                updateVolumeIcon();
+                
+                // 保存播放器设置
+                savePlayerSettings();
+            });
+
+            // 键盘快捷键
+            document.addEventListener('keydown', function (e) {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    playPauseBtn.click();
+                }
+            });
+
+            // 暴露全局函数
+            window.highlightCurrentSentence = highlightCurrentSentence;
+            window.scrollToSentence = scrollToSentence;
+            window.seekToSentence = seekToSentence;
+            window.seekToSentenceById = seekToSentenceById;
+            window.findSentenceById = findSentenceById;
+            window.highlightSentence = highlightSentence;
+            window.highlightSentenceBottomBorder = highlightSentenceBottomBorder;
+            window.clearAllHighlights = clearAllHighlights;
+            window.showToast = showToast;
+
+            // 页面卸载时保存播放器设置
+            window.addEventListener('beforeunload', function() {
+                savePlayerSettings();
+            });
+
+            // 监听URL参数恢复事件
+            window.addEventListener('urlParamsRestored', function(event) {
+                // 重新应用播放器设置
+                setTimeout(() => {
+                    restorePlayerSettings();
+                }, 100);
+            });
+
+            // // 调试函数
+            // window.debugPlayerState = function () {
+            //     console.log('=== 播放器状态调试 ===');
+            //     console.log('isPlaying:', isPlaying);
+            //     console.log('audio.currentTime:', audio.currentTime);
+            //     console.log('audio.duration:', audio.duration);
+            //     console.log('isFollowEnabled:', isFollowEnabled);
+            //     console.log('lastHighlightedSentence:', lastHighlightedSentence);
+            //     console.log('sentenceData.length:', sentenceData.length);
+            //     console.log('======================');
+            // };
+            //
+            // window.debugSentenceData = function () {
+            //     console.log('=== 句子数据调试 ===');
+            //     console.log('总句子数量:', sentenceData.length);
+            //     sentenceData.forEach((sentence, index) => {
+            //         console.log(`句子 ${index}:`, {
+            //             id: sentence.id,
+            //             offset: sentence.offset,
+            //             duration: sentence.duration,
+            //             endTime: sentence.endTime,
+            //             channel: sentence.channel
+            //         });
+            //     });
+            //     console.log('=== 调试完成 ===');
+            // };
+            //
+            // // 页面加载完成后执行调试
+            // setTimeout(() => {
+            //     debugSentenceData();
+            // }, 1000);
+        });
+    </script>
+{{end}}

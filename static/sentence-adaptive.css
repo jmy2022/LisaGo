@@ -1,0 +1,235 @@
+/* 句子调整页面样式 */
+
+/* 拖拽相关样式 */
+.draggable-word {
+    transition: all 0.2s ease-in-out;
+    cursor: move !important;
+    position: relative;
+}
+
+.draggable-word:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* 可拖拽单词的特殊样式 */
+.word-item.draggable-word {
+    border: 2px solid #3b82f6 !important;
+    background: #dbeafe !important;
+    color: #1e40af !important;
+}
+
+.word-item.draggable-word:hover {
+    border-color: #1d4ed8 !important;
+    background: #bfdbfe !important;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* 不可拖拽单词的样式 */
+.word-item:not(.draggable-word) {
+    cursor: pointer;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+}
+
+.word-item:not(.draggable-word):hover {
+    border-color: #9ca3af;
+    background-color: #f9fafb;
+}
+
+/* 上一句可拖拽单词样式（绿色框） */
+.draggable-word[data-sentence-type="prev"] {
+    background: #dcfce7 !important;
+    border: 2px solid #22c55e !important;
+    color: #15803d !important;
+    font-weight: 600 !important;
+    cursor: move !important;
+    display: inline-block !important;
+    position: relative !important;
+    z-index: 10 !important;
+}
+
+.draggable-word[data-sentence-type="prev"]:hover {
+    background: #bbf7d0 !important;
+    border-color: #16a34a !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3) !important;
+}
+
+/* 下一句可拖拽单词样式（橙色框） */
+.draggable-word[data-sentence-type="next"] {
+    background: #fed7aa !important;
+    border: 2px solid #f97316 !important;
+    color: #ea580c !important;
+    font-weight: 600 !important;
+    cursor: move !important;
+    display: inline-block !important;
+    position: relative !important;
+    z-index: 10 !important;
+}
+
+.draggable-word[data-sentence-type="next"]:hover {
+    background: #fdba74 !important;
+    border-color: #ea580c !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3) !important;
+}
+
+/* 当前句子首词样式（绿色框 - 与上一句最后一个词相同） */
+.word-item.current-first-word {
+    background: #dcfce7 !important;
+    border: 2px solid #22c55e !important;
+    color: #15803d !important;
+    font-weight: 600 !important;
+    cursor: move !important;
+}
+
+.word-item.current-first-word:hover {
+    background: #bbf7d0 !important;
+    border-color: #16a34a !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3) !important;
+}
+
+/* 当前句子尾词样式（橙色框 - 与下一句第一个词相同） */
+.word-item.current-last-word {
+    background: #fed7aa !important;
+    border: 2px solid #f97316 !important;
+    color: #ea580c !important;
+    font-weight: 600 !important;
+    cursor: move !important;
+}
+
+.word-item.current-last-word:hover {
+    background: #fdba74 !important;
+    border-color: #ea580c !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3) !important;
+}
+
+.word-item.dragging {
+    opacity: 0.5;
+    transform: rotate(5deg);
+    z-index: 1000;
+}
+
+/* 拖拽目标区域样式 */
+.drop-zone.drag-over {
+    background-color: #dbeafe !important;
+    border-color: #3b82f6 !important;
+    border-width: 2px;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+#current-sentence-container.drag-over {
+    background-color: #dbeafe !important;
+    border-color: #3b82f6 !important;
+    border-width: 2px;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+#prev-sentence-drop-zone.drag-over {
+    background-color: #dcfce7 !important;
+    border-color: #22c55e !important;
+    border-width: 2px;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+
+#next-sentence-drop-zone.drag-over {
+    background-color: #fed7aa !important;
+    border-color: #f97316 !important;
+    border-width: 2px;
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
+}
+
+/* 中文翻译编辑样式 */
+.chinese-translation-display {
+    transition: all 0.2s ease-in-out;
+}
+
+.chinese-translation-display:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* 响应式设计 */
+@media (max-width: 1024px) {
+    .grid-cols-5 {
+        grid-template-columns: 1fr;
+    }
+    
+    .col-span-4,
+    .col-span-1 {
+        grid-column: span 1;
+    }
+}
+
+@media (max-width: 768px) {
+    .word-item {
+        padding: 0.75rem;
+    }
+    
+    .grid.grid-cols-2 {
+        grid-template-columns: 1fr;
+    }
+    
+    .flex.items-center.justify-between {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    
+    .fixed.bottom-4 {
+        left: 1rem;
+        right: 1rem;
+        transform: none;
+        width: auto;
+    }
+    
+    .fixed.bottom-4 .flex {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .fixed.bottom-4 .text-xs {
+        display: none;
+    }
+}
+
+/* 导航按钮样式 */
+.navigation-btn {
+    transition: all 0.2s ease-in-out;
+    position: relative;
+}
+
+.navigation-btn:hover:not(.btn-disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.navigation-btn:active:not(.btn-disabled) {
+    transform: translateY(0);
+}
+
+.navigation-btn.btn-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 底部导航栏样式 */
+.fixed.bottom-4 {
+    animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 20px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+

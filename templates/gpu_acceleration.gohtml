@@ -1,0 +1,206 @@
+{{define "content"}}
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 mb-4">GPU 加速状态</h1>
+        <p class="text-gray-600">查看和管理 GPU 加速配置</p>
+    </div>
+
+    <!-- GPU 状态卡片 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- 基本配置 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">基本配置</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">启用状态:</span>
+                    <span id="gpu-enabled" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">设备类型:</span>
+                    <span id="gpu-device" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">内存限制:</span>
+                    <span id="gpu-memory" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">线程数:</span>
+                    <span id="gpu-threads" class="font-medium">加载中...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 系统信息 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">系统信息</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">CPU 核心数:</span>
+                    <span id="cpu-cores" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">操作系统:</span>
+                    <span id="os-info" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">架构:</span>
+                    <span id="arch-info" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Go 版本:</span>
+                    <span id="go-version" class="font-medium">加载中...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GPU 检测结果 -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+        <h2 class="text-xl font-semibold text-gray-900 mb-4">GPU 检测结果</h2>
+        <div class="space-y-3">
+            <div class="flex justify-between">
+                <span class="text-gray-600">检测到的 GPU 数量:</span>
+                <span id="gpu-count" class="font-medium">加载中...</span>
+            </div>
+            <div id="gpu-list" class="mt-4">
+                <div class="text-gray-500">正在检测 GPU...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 配置验证 -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+        <h2 class="text-xl font-semibold text-gray-900 mb-4">配置验证</h2>
+        <div id="config-status" class="space-y-3">
+            <div class="text-gray-500">正在验证配置...</div>
+        </div>
+        <button id="validate-config-btn" class="mt-4 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md transition-colors">
+            重新验证配置
+        </button>
+    </div>
+
+    <!-- 性能测试 -->
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <h2 class="text-xl font-semibold text-gray-900 mb-4">性能测试</h2>
+        <div class="space-y-4">
+            <div>
+                <button id="test-ffmpeg-btn" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-md transition-colors">
+                    测试 FFmpeg GPU 加速
+                </button>
+            </div>
+            <div id="test-results" class="mt-4 p-4 bg-gray-50 rounded-md hidden">
+                <h3 class="font-semibold text-gray-900 mb-2">测试结果</h3>
+                <div id="test-output" class="text-sm text-gray-700"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 加载 GPU 状态
+    loadGPUStatus();
+    
+    // 绑定事件
+    document.getElementById('validate-config-btn').addEventListener('click', validateConfig);
+    document.getElementById('test-ffmpeg-btn').addEventListener('click', testFFmpegGPU);
+});
+
+function loadGPUStatus() {
+    fetch('/admin/api/gpu/status')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                updateGPUStatus(data.data);
+            } else {
+                console.error('加载 GPU 状态失败:', data.message);
+            }
+        })
+        .catch(error => {
+            console.error('请求失败:', error);
+        });
+}
+
+function updateGPUStatus(data) {
+    const systemInfo = data.system_info;
+    
+    // 更新基本配置
+    document.getElementById('gpu-enabled').textContent = systemInfo.enabled ? '已启用' : '已禁用';
+    document.getElementById('gpu-enabled').className = systemInfo.enabled ? 'font-medium text-green-600' : 'font-medium text-red-600';
+    document.getElementById('gpu-device').textContent = systemInfo.device;
+    document.getElementById('gpu-memory').textContent = systemInfo.memory_limit;
+    document.getElementById('gpu-threads').textContent = systemInfo.threads;
+    
+    // 更新系统信息
+    document.getElementById('cpu-cores').textContent = systemInfo.cpu_cores;
+    document.getElementById('os-info').textContent = systemInfo.os;
+    document.getElementById('arch-info').textContent = systemInfo.arch;
+    document.getElementById('go-version').textContent = systemInfo.go_version;
+    
+    // 更新 GPU 检测结果
+    document.getElementById('gpu-count').textContent = systemInfo.gpu_count;
+    
+    const gpuList = document.getElementById('gpu-list');
+    if (systemInfo.detected_gpus && systemInfo.detected_gpus.length > 0) {
+        gpuList.innerHTML = systemInfo.detected_gpus.map(gpu => 
+            `<div class="text-sm text-gray-700">• ${gpu}</div>`
+        ).join('');
+    } else {
+        gpuList.innerHTML = '<div class="text-gray-500">未检测到 GPU</div>';
+    }
+    
+    // 更新配置验证状态
+    const configStatus = document.getElementById('config-status');
+    if (data.config_error) {
+        configStatus.innerHTML = `
+            <div class="text-red-600">
+                <div class="font-semibold">配置错误:</div>
+                <div class="text-sm">${data.config_error}</div>
+            </div>
+        `;
+    } else {
+        configStatus.innerHTML = `
+            <div class="text-green-600">
+                <div class="font-semibold">✓ 配置验证通过</div>
+            </div>
+        `;
+    }
+}
+
+function validateConfig() {
+    fetch('/admin/api/gpu/validate', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('配置验证通过！');
+        } else {
+            alert('配置验证失败: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('验证失败:', error);
+        alert('验证请求失败');
+    });
+}
+
+function testFFmpegGPU() {
+    const testResults = document.getElementById('test-results');
+    const testOutput = document.getElementById('test-output');
+    
+    testResults.classList.remove('hidden');
+    testOutput.innerHTML = '正在测试 FFmpeg GPU 加速...';
+    
+    // 这里可以添加实际的 FFmpeg 测试逻辑
+    setTimeout(() => {
+        testOutput.innerHTML = 'FFmpeg GPU 加速测试完成（模拟）';
+    }, 2000);
+}
+
+
+</script>
+{{end}} 

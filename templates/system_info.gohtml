@@ -1,0 +1,329 @@
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 mb-4">系统信息</h1>
+        <p class="text-gray-600">查看系统配置和环境参数</p>
+    </div>
+
+    <!-- 系统信息卡片 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- 数据库配置 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">数据库配置</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">主机:</span>
+                    <span id="db-host" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">端口:</span>
+                    <span id="db-port" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">数据库名:</span>
+                    <span id="db-name" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">用户名:</span>
+                    <span id="db-user" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">密码:</span>
+                    <span id="db-password" class="font-medium">加载中...</span>
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- 七牛云配置 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">七牛云配置</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Access Key:</span>
+                    <span id="qiniu-access-key" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Secret Key:</span>
+                    <span id="qiniu-secret-key" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">存储桶:</span>
+                    <span id="qiniu-bucket" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">域名:</span>
+                    <span id="qiniu-domain" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">回调URL:</span>
+                    <span id="qiniu-callback-url" class="font-medium">加载中...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- GPU 加速配置 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">GPU 加速配置</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">启用状态:</span>
+                    <span id="gpu-enabled" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">设备类型:</span>
+                    <span id="gpu-device" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">内存限制:</span>
+                    <span id="gpu-memory-limit" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">线程数:</span>
+                    <span id="gpu-threads" class="font-medium">加载中...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- 服务器配置 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">服务器配置</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">主机:</span>
+                    <span id="server-host" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">端口:</span>
+                    <span id="server-port" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">模式:</span>
+                    <span id="server-mode" class="font-medium">加载中...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 环境信息 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">环境信息</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Go 版本:</span>
+                    <span id="go-version" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">操作系统:</span>
+                    <span id="os-info" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">架构:</span>
+                    <span id="arch-info" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">CPU 核心数:</span>
+                    <span id="cpu-cores" class="font-medium">加载中...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 磁盘信息 (仅 Linux 系统显示) -->
+    <div id="disk-info-section" class="hidden">
+        <!-- 项目磁盘信息 -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">项目磁盘信息</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between">
+                    <span class="text-gray-600">设备:</span>
+                    <span id="project-disk-device" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">挂载点:</span>
+                    <span id="project-disk-mount" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">文件系统:</span>
+                    <span id="project-disk-fs" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">总容量:</span>
+                    <span id="project-disk-total" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">已使用:</span>
+                    <span id="project-disk-used" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">可用空间:</span>
+                    <span id="project-disk-free" class="font-medium">加载中...</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">使用率:</span>
+                    <span id="project-disk-usage" class="font-medium">加载中...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 所有磁盘信息 -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">所有磁盘信息</h2>
+            <div id="all-disks-list" class="space-y-4">
+                <div class="text-gray-500">正在加载磁盘信息...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 刷新按钮 -->
+    <div class="bg-white rounded-lg shadow-md p-6">
+        <h2 class="text-xl font-semibold text-gray-900 mb-4">操作</h2>
+        <button id="refresh-btn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-md transition-colors">
+            刷新系统信息
+        </button>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 加载系统信息
+    loadSystemInfo();
+    
+    // 绑定刷新按钮事件
+    document.getElementById('refresh-btn').addEventListener('click', loadSystemInfo);
+});
+
+function loadSystemInfo() {
+    fetch('/admin/api/system/info')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                updateSystemInfo(data.data);
+            } else {
+                console.error('加载系统信息失败:', data.message);
+            }
+        })
+        .catch(error => {
+            console.error('请求失败:', error);
+        });
+}
+
+function updateSystemInfo(data) {
+    // 更新数据库配置
+    document.getElementById('db-host').textContent = data.database.host || '未设置';
+    document.getElementById('db-port').textContent = data.database.port || '未设置';
+    document.getElementById('db-name').textContent = data.database.name || '未设置';
+    document.getElementById('db-user').textContent = data.database.user || '未设置';
+    document.getElementById('db-password').textContent = data.database.password ? '已设置' : '未设置';
+    
+    // 更新七牛云配置
+    document.getElementById('qiniu-access-key').textContent = data.qiniu.access_key ? '已设置' : '未设置';
+    document.getElementById('qiniu-secret-key').textContent = data.qiniu.secret_key ? '已设置' : '未设置';
+    document.getElementById('qiniu-bucket').textContent = data.qiniu.bucket || '未设置';
+    document.getElementById('qiniu-domain').textContent = data.qiniu.domain || '未设置';
+    document.getElementById('qiniu-callback-url').textContent = data.qiniu.callback_url || '未设置';
+    
+    // 更新 GPU 加速配置
+    document.getElementById('gpu-enabled').textContent = data.gpu_acceleration.enabled ? '已启用' : '已禁用';
+    document.getElementById('gpu-enabled').className = data.gpu_acceleration.enabled ? 'font-medium text-green-600' : 'font-medium text-red-600';
+    document.getElementById('gpu-device').textContent = data.gpu_acceleration.device || '未设置';
+    document.getElementById('gpu-memory-limit').textContent = data.gpu_acceleration.memory_limit || '未设置';
+    document.getElementById('gpu-threads').textContent = data.gpu_acceleration.threads || '未设置';
+    
+    // 更新服务器配置
+    document.getElementById('server-port').textContent = data.server.port || '未设置';
+    document.getElementById('server-mode').textContent = data.server.mode || '未设置';
+    
+    // 更新环境信息
+    document.getElementById('go-version').textContent = data.environment.go_version || '未知';
+    document.getElementById('os-info').textContent = data.environment.os || '未知';
+    document.getElementById('arch-info').textContent = data.environment.arch || '未知';
+    document.getElementById('cpu-cores').textContent = data.environment.cpu_cores || '未知';
+    
+    // 更新磁盘信息 (仅 Linux 系统)
+    updateDiskInfo(data.disk_info);
+}
+
+function updateDiskInfo(diskInfo) {
+    const diskSection = document.getElementById('disk-info-section');
+    
+    if (!diskInfo) {
+        diskSection.classList.add('hidden');
+        return;
+    }
+    
+    if (diskInfo.error) {
+        diskSection.classList.add('hidden');
+        return;
+    }
+    
+    // 显示磁盘信息部分
+    diskSection.classList.remove('hidden');
+    
+    // 更新项目磁盘信息
+    if (diskInfo.project_disk) {
+        const projectDisk = diskInfo.project_disk;
+        document.getElementById('project-disk-device').textContent = projectDisk.device || '未知';
+        document.getElementById('project-disk-mount').textContent = projectDisk.mount_point || '未知';
+        document.getElementById('project-disk-fs').textContent = projectDisk.file_system || '未知';
+        document.getElementById('project-disk-total').textContent = projectDisk.total_size || '未知';
+        document.getElementById('project-disk-used').textContent = projectDisk.used_size || '未知';
+        document.getElementById('project-disk-free').textContent = projectDisk.free_size || '未知';
+        document.getElementById('project-disk-usage').textContent = projectDisk.usage_percent || '未知';
+    }
+    
+    // 更新所有磁盘信息
+    if (diskInfo.all_disks && diskInfo.all_disks.length > 0) {
+        const allDisksList = document.getElementById('all-disks-list');
+        let html = '';
+        
+        diskInfo.all_disks.forEach((disk, index) => {
+            const isProjectDisk = disk.is_project_disk ? 'border-l-4 border-blue-500' : '';
+            const usageColor = parseFloat(disk.usage_percent) > 80 ? 'text-red-600' : 
+                              parseFloat(disk.usage_percent) > 60 ? 'text-yellow-600' : 'text-green-600';
+            
+            html += `
+                <div class="border rounded-lg p-4 ${isProjectDisk}">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-semibold">${disk.device}</h3>
+                        <span class="text-sm ${usageColor} font-medium">${disk.usage_percent}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <span class="text-gray-600">挂载点:</span>
+                            <span class="font-medium">${disk.mount_point}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">文件系统:</span>
+                            <span class="font-medium">${disk.file_system}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">总容量:</span>
+                            <span class="font-medium">${disk.total_size}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">已使用:</span>
+                            <span class="font-medium">${disk.used_size}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">可用空间:</span>
+                            <span class="font-medium">${disk.free_size}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">状态:</span>
+                            <span class="font-medium">${disk.is_project_disk ? '项目磁盘' : '其他磁盘'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        allDisksList.innerHTML = html;
+    } else {
+        document.getElementById('all-disks-list').innerHTML = '<div class="text-gray-500">未检测到磁盘信息</div>';
+    }
+}
+</script>

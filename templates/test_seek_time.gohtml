@@ -1,0 +1,154 @@
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-2xl font-bold mb-6">Seek时间同步测试</h1>
+        
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold mb-4">视频播放器</h2>
+                <video id="testVideo" controls class="w-full h-64 rounded-lg shadow" ontimeupdate="updateTestSeekTime()">
+                    <source src="/static/test-video.mp4" type="video/mp4">
+                    您的浏览器不支持视频播放。
+                </video>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h3 class="font-semibold mb-3">前端时间信息</h3>
+                    <div class="space-y-2 text-sm">
+                        <div>当前播放时间: <span id="currentTimeDisplay">00:00:00</span></div>
+                        <div>视频总时长: <span id="durationDisplay">00:00:00</span></div>
+                        <div>设置的截取时间: <span id="seekTimeDisplay">00:00:01</span></div>
+                        <div>截取时间(秒): <span id="seekTimeSeconds">1</span></div>
+                    </div>
+                    <div class="mt-4 space-x-2">
+                        <button onclick="setTestSeekTime()" class="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">
+                            设为截取时间
+                        </button>
+                        <button onclick="resetTestSeekTime()" class="px-3 py-1 bg-gray-600 text-white text-sm rounded hover:bg-gray-700">
+                            重置
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h3 class="font-semibold mb-3">后端时间格式</h3>
+                    <div class="space-y-2 text-sm">
+                        <div>接收到的秒数: <span id="backendSeconds">1</span></div>
+                        <div>转换后的格式: <span id="backendFormat">00:00:01</span></div>
+                        <div>FFmpeg参数: <span id="ffmpegParam">-ss 00:00:01</span></div>
+                    </div>
+                    <div class="mt-4">
+                        <button onclick="simulateBackend()" class="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700">
+                            模拟后端处理
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 bg-blue-50 p-4 rounded-lg">
+                <h3 class="font-semibold mb-3">调试信息</h3>
+                <div id="debugInfo" class="text-sm text-gray-700 space-y-1">
+                    <!-- 调试信息将在这里显示 -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let testSeekTime = 1;
+
+function updateTestSeekTime() {
+    const video = document.getElementById('testVideo');
+    const currentTimeDisplay = document.getElementById('currentTimeDisplay');
+    const durationDisplay = document.getElementById('durationDisplay');
+    
+    if (video) {
+        const currentTime = video.currentTime;
+        const duration = video.duration;
+        
+        currentTimeDisplay.textContent = formatTime(currentTime);
+        if (duration && !isNaN(duration)) {
+            durationDisplay.textContent = formatTime(duration);
+        }
+    }
+}
+
+function setTestSeekTime() {
+    const video = document.getElementById('testVideo');
+    if (video) {
+        testSeekTime = Math.floor(video.currentTime);
+        if (testSeekTime < 1) testSeekTime = 1;
+        
+        const seekTimeDisplay = document.getElementById('seekTimeDisplay');
+        const seekTimeSeconds = document.getElementById('seekTimeSeconds');
+        
+        seekTimeDisplay.textContent = formatTime(testSeekTime);
+        seekTimeSeconds.textContent = testSeekTime;
+        
+        addDebugInfo(`设置截取时间: ${testSeekTime}秒 (${formatTime(testSeekTime)})`);
+        simulateBackend();
+    }
+}
+
+function resetTestSeekTime() {
+    testSeekTime = 1;
+    const seekTimeDisplay = document.getElementById('seekTimeDisplay');
+    const seekTimeSeconds = document.getElementById('seekTimeSeconds');
+    
+    seekTimeDisplay.textContent = formatTime(testSeekTime);
+    seekTimeSeconds.textContent = testSeekTime;
+    
+    addDebugInfo('重置截取时间为1秒');
+    simulateBackend();
+}
+
+function simulateBackend() {
+    const backendSeconds = document.getElementById('backendSeconds');
+    const backendFormat = document.getElementById('backendFormat');
+    const ffmpegParam = document.getElementById('ffmpegParam');
+    
+    // 模拟后端处理
+    const seconds = testSeekTime;
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    const timeFormat = String(hours).padStart(2, '0') + ':' + 
+                      String(minutes).padStart(2, '0') + ':' + 
+                      String(secs).padStart(2, '0');
+    
+    backendSeconds.textContent = seconds;
+    backendFormat.textContent = timeFormat;
+    ffmpegParam.textContent = `-ss ${timeFormat}`;
+    
+    addDebugInfo(`后端处理: ${seconds}秒 -> ${timeFormat} -> -ss ${timeFormat}`);
+}
+
+function formatTime(seconds) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+    return String(hours).padStart(2, '0') + ':' + 
+           String(minutes).padStart(2, '0') + ':' + 
+           String(secs).padStart(2, '0');
+}
+
+function addDebugInfo(message) {
+    const debugInfo = document.getElementById('debugInfo');
+    const timestamp = new Date().toLocaleTimeString();
+    const infoDiv = document.createElement('div');
+    infoDiv.textContent = `[${timestamp}] ${message}`;
+    debugInfo.appendChild(infoDiv);
+    
+    // 保持最多10条记录
+    while (debugInfo.children.length > 10) {
+        debugInfo.removeChild(debugInfo.firstChild);
+    }
+}
+
+// 页面加载时初始化
+document.addEventListener('DOMContentLoaded', function() {
+    addDebugInfo('页面加载完成，开始测试seek时间同步');
+    simulateBackend();
+});
+</script>

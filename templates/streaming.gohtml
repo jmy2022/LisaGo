@@ -1,0 +1,283 @@
+{{define "content"}}
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 mb-4">流媒体管理</h1>
+        <p class="text-gray-600">管理音频文件和流媒体服务</p>
+    </div>
+
+    <!-- 统计信息 -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">缓存文件数</p>
+                    <p class="text-2xl font-semibold text-gray-900" id="cached-files">-</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-green-100 text-green-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">总缓存大小</p>
+                    <p class="text-2xl font-semibold text-gray-900" id="total-size">-</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex items-center">
+                <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <div class="ml-4">
+                    <p class="text-sm font-medium text-gray-600">最大缓存</p>
+                    <p class="text-2xl font-semibold text-gray-900" id="max-cache">-</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 音频文件管理 -->
+    <div class="bg-white rounded-lg shadow mb-8">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">音频文件管理</h2>
+        </div>
+        <div class="p-6">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">音频文件信息</label>
+                <div class="flex space-x-4">
+                    <input type="text" id="audio-filename" placeholder="输入文件名" class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="getAudioInfo()" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        获取信息
+                    </button>
+                </div>
+            </div>
+
+            <div id="audio-info" class="hidden bg-gray-50 rounded-lg p-4">
+                <h3 class="text-lg font-medium text-gray-900 mb-2">音频信息</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <p class="text-sm text-gray-600">时长</p>
+                        <p class="font-medium" id="duration">-</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600">比特率</p>
+                        <p class="font-medium" id="bitrate">-</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600">采样率</p>
+                        <p class="font-medium" id="sample-rate">-</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600">声道数</p>
+                        <p class="font-medium" id="channels">-</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 音频转换 -->
+    <div class="bg-white rounded-lg shadow mb-8">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">音频转换</h2>
+        </div>
+        <div class="p-6">
+            <form id="convert-form" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">输入文件</label>
+                        <input type="text" name="input_file" placeholder="输入文件名" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">输出文件</label>
+                        <input type="text" name="output_file" placeholder="输出文件名" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">输出格式</label>
+                        <select name="format" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="mp3">MP3</option>
+                            <option value="wav">WAV</option>
+                            <option value="ogg">OGG</option>
+                            <option value="m4a">M4A</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">比特率 (kbps)</label>
+                        <input type="number" name="bitrate" placeholder="128" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">质量 (0-9)</label>
+                        <input type="number" name="quality" min="0" max="9" placeholder="5" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" class="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        开始转换
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 流媒体测试 -->
+    <div class="bg-white rounded-lg shadow">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">流媒体测试</h2>
+        </div>
+        <div class="p-6">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">测试音频文件</label>
+                <div class="flex space-x-4">
+                    <input type="text" id="test-filename" placeholder="输入文件名" class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="testStreaming()" class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        测试播放
+                    </button>
+                </div>
+            </div>
+
+            <div id="audio-player" class="hidden">
+                <audio controls class="w-full">
+                    <source id="audio-source" src="" type="audio/mpeg">
+                    您的浏览器不支持音频播放。
+                </audio>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 获取缓存统计信息
+async function loadStats() {
+    try {
+        const response = await fetch('/api/streaming/stats');
+        const data = await response.json();
+        
+        document.getElementById('cached-files').textContent = data.cached_files || 0;
+        document.getElementById('total-size').textContent = formatBytes(data.total_size || 0);
+        document.getElementById('max-cache').textContent = data.max_cache || 100;
+    } catch (error) {
+        console.error('加载统计信息失败:', error);
+    }
+}
+
+// 获取音频信息
+async function getAudioInfo() {
+    const filename = document.getElementById('audio-filename').value;
+    if (!filename) {
+        alert('请输入文件名');
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/audio/info/${filename}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            const info = data.data;
+            document.getElementById('duration').textContent = formatDuration(info.duration);
+            document.getElementById('bitrate').textContent = `${Math.round(info.bitrate / 1000)} kbps`;
+            document.getElementById('sample-rate').textContent = `${info.sample_rate} Hz`;
+            document.getElementById('channels').textContent = info.channels;
+            document.getElementById('audio-info').classList.remove('hidden');
+        } else {
+            alert('获取音频信息失败: ' + data.error);
+        }
+    } catch (error) {
+        console.error('获取音频信息失败:', error);
+        alert('获取音频信息失败');
+    }
+}
+
+// 音频转换
+document.getElementById('convert-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const data = {
+        input_file: formData.get('input_file'),
+        output_file: formData.get('output_file'),
+        options: {
+            format: formData.get('format'),
+            bitrate: parseInt(formData.get('bitrate')) || 0,
+            quality: parseInt(formData.get('quality')) || 0
+        }
+    };
+
+    try {
+        const response = await fetch('/api/audio/convert', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        if (result.success) {
+            alert('音频转换完成');
+        } else {
+            alert('音频转换失败: ' + result.error);
+        }
+    } catch (error) {
+        console.error('音频转换失败:', error);
+        alert('音频转换失败');
+    }
+});
+
+// 测试流媒体
+function testStreaming() {
+    const filename = document.getElementById('test-filename').value;
+    if (!filename) {
+        alert('请输入文件名');
+        return;
+    }
+
+    const audioPlayer = document.getElementById('audio-player');
+    const audioSource = document.getElementById('audio-source');
+    
+    audioSource.src = `/stream/${filename}`;
+    audioPlayer.classList.remove('hidden');
+    audioPlayer.querySelector('audio').load();
+}
+
+// 工具函数
+function formatBytes(bytes) {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function formatDuration(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+}
+
+// 页面加载时获取统计信息
+document.addEventListener('DOMContentLoaded', function() {
+    loadStats();
+    // 每30秒更新一次统计信息
+    setInterval(loadStats, 30000);
+});
+</script>
+{{end}} 

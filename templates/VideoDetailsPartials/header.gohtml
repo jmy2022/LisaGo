@@ -1,0 +1,218 @@
+{{ if .toggleHeader }}
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+            <!-- 左侧：缩略图 -->
+            <div class="lg:col-span-1">
+                <div class="bg-gray-100 rounded-lg overflow-hidden">
+                    <figure class="relative">
+                        <img src="{{ .video.ThumbUrl }}"
+                             alt="{{ .video.Title }}"
+                             class="w-full aspect-video object-cover"
+                             loading="lazy"
+                             onerror="this.src='/static/empty.jpg'; this.onerror=null;">
+                    </figure>
+                </div>
+            </div>
+            <!-- 右侧：标题、状态、操作按钮、基本信息和转录状态 -->
+            <div class="lg:col-span-3 flex flex-col h-full justify-between">
+                    <!-- 第一行：标题和操作按钮 -->
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex-1">
+                            <h1 class="text-2xl font-bold text-gray-800 mb-1">{{ .video.Title }}</h1>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="save-button" class="btn btn-success btn-sm" onclick="saveChannelTexts()">
+                                <i class="fas fa-save"></i>保存
+                            </button>
+                            <a href="/admin/video/edit/{{ .video.ID }}" class="btn btn-primary btn-sm">
+                                <i class="fas fa-edit"></i>编辑
+                            </a>
+                            <a href="/admin/categories/{{ .video.CategoryID }}" class="btn btn-outline btn-sm">
+                                <i class="fas fa-list"></i>返回列表
+                            </a>
+
+                            <input type="checkbox" checked="checked" class="toggle"  id="toggleHeader"/>
+                        </div>
+                    </div>
+                    <!-- 第二行：状态、时间、备注 -->
+                    <div class="flex justify-start  text-sm mb-3">
+                        <div class="flex items-center gap-4">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                {{if eq .video.Status "Succeeded"}}bg-blue-100 text-blue-800
+                                {{else if eq .video.Status "ProcessingData"}}bg-orange-100 text-orange-800
+                                {{else if eq .video.Status "Running"}}bg-yellow-100 text-yellow-800
+                                {{else if eq .video.Status "Failed"}}bg-red-100 text-red-800
+                                {{else}}bg-gray-100 text-gray-800{{end}}">
+                                {{ if eq .video.Status "Succeeded"}}转录完成
+                                {{else if eq .video.Status "Running"}}处理中
+                                {{else if eq .video.Status "Failed"}}失败
+                                {{else if eq .video.Status "NotStarted"}}未开始
+                                {{else}}未知{{end}}
+                            </span>
+                        </div>
+                        {{ if .video.Remark }}
+                            <div class="text-gray-600">
+                                <i class="fas fa-comment mr-1"></i>
+                               备注 {{ .video.Remark }}
+                            </div>
+                        {{ end }}
+                    </div>
+                <div class="bg-yellow-400 rounded-lg p-3 mb-3 w-full shadow-sm hover:shadow-md transition-shadow duration-300">
+                    <h3 class="text-sm font-semibold text-gray-700 mb-2 flex items-start gap-1">
+                        <i class="fas fa-info-circle text-blue-600 mt-0.5"></i>
+                        <span class="break-words">基本信息基本信息基本信息基本信息基本信息基本信息基本信息基本信息基本信息基本信息基本信息</span>
+                    </h3>
+                    <div class="grid grid-cols-3 gap-4 bg-amber-300">
+                        <div class="bg-blue-200 p-4 col-span-2 rounded-md hover:bg-blue-300 transition-colors duration-200">
+                            <div class="grid grid-cols-3 gap-2 text-xs">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600 font-bold">分类</span>
+                                    <span class="font-medium">
+                                        {{ if .video.Category }}{{ .video.Category.Name }}{{ else }}
+                                            <span class="text-gray-400">未分类</span>{{ end }}
+                                    </span>
+                                </div>
+                                {{if .video.FileSize}}
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600 font-bold">文件大小</span>
+                                        <span class="font-medium">{{ .video.FileSize | formatFileSize }}</span>
+                                    </div>
+                                {{end}}
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600 font-bold">作者</span>
+                                    <span>
+                                        {{ if .video.User.DisplayName }}{{ .video.User.DisplayName }}{{ else }}
+                                            <span class="text-gray-400">-</span>{{ end }}
+                                    </span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600 font-bold">创建时间</span>
+                                    <span>{{ .video.CreatedAt.Format "01-02 15:04" }}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600 font-bold">修改时间</span>
+                                    <span>{{ .video.UpdatedAt.Format "01-02 15:04" }}</span>
+                                </div>
+                                {{if and (gt (intToFloat .video.Width) 0.0) (gt (intToFloat .video.Height) 0.0)}}
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600 font-bold">视频尺寸</span>
+                                        <span class="font-medium">{{.video.Width}} × {{.video.Height}}</span>
+                                    </div>
+                                {{end}}
+                                {{if gt (intToFloat .video.AudioChannels) 0.0}}
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600 font-bold">声道数</span>
+                                        <span class="font-medium">{{.video.AudioChannels}}
+                                            {{if eq .video.AudioChannels 1}}(单声道){{else if eq .video.AudioChannels 2}}(立体声){{else}}(多声道){{end}}
+                                    </span>
+                                    </div>
+                                {{end}}
+                                {{if gt (intToFloat .video.AudioSampleRate) 0.0}}
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600 font-bold">采样率</span>
+                                        <span class="font-medium">{{.video.AudioSampleRate}} Hz</span>
+                                    </div>
+                                {{end}}
+                                {{if .video.AudioCodec}}
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600 font-bold">音频编码</span>
+                                        <span class="font-medium">{{.video.AudioCodec}}</span>
+                                    </div>
+                                {{end}}
+                            </div>
+                        </div>
+                        <div class="bg-red-200 p-4 col-span-1 rounded-md hover:bg-red-300 transition-colors duration-200">
+                            <fieldset class="fieldset">
+                                <legend class="fieldset-legend">视频导航</legend>
+                                <div class="flex flex-col gap-2">
+                                    <a href="/admin/video/{{ .video.ID }}/video1" class="btn btn-sm btn-outline">
+                                        <i class="fas fa-video mr-1"></i>视频1
+                                    </a>
+                                    <a href="/admin/video/{{ .video.ID }}/video2" class="btn btn-sm btn-outline">
+                                        <i class="fas fa-video mr-1"></i>视频2
+                                    </a>
+                                    <a href="/admin/video/{{ .video.ID }}/video3" class="btn btn-sm btn-outline">
+                                        <i class="fas fa-video mr-1"></i>视频3
+                                    </a>
+                                </div>
+                            </fieldset>
+                        </div>
+                    </div>
+                </div>
+            </div>
+</div>
+
+{{ else }}
+
+    <!-- 头部区域 - 重新设计为左右布局 -->
+    <div class="bg-white rounded-lg shadow-xl mb-4 p-4">
+        <!-- 第一行：标题和操作按钮 -->
+        <div class="flex justify-between items-start mb-3">
+            <div class="flex-1">
+                <h1 class="text-2xl font-bold text-gray-800 mb-1">{{ .video.Title }}</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/admin/video/edit/{{ .video.ID }}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-edit"></i>编辑
+                </a>
+                <a href="/admin/categories/{{ .video.CategoryID }}" class="btn btn-outline btn-sm">
+                    <i class="fas fa-list"></i>返回列表
+                </a>
+                <input type="checkbox" class="toggle"  id="toggleHeader"/>
+            </div>
+        </div>
+    </div>
+{{ end }}
+
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // 初始化头部切换
+        const toggleHeaderCheckbox = document.getElementById('toggleHeader');
+        if (!toggleHeaderCheckbox) return;
+
+        // 从URL参数恢复toggleHeader状态
+        const urlParams = new URLSearchParams(window.location.search);
+        const toggleHeaderParam = urlParams.get('toggleHeader');
+        
+        if (toggleHeaderParam === 'false') {
+            toggleHeaderCheckbox.checked = false;
+        } else {
+            toggleHeaderCheckbox.checked = true;
+        }
+
+        // 监听toggleHeader变化
+        toggleHeaderCheckbox.addEventListener('change', function() {
+            // 获取当前复选框状态（true/false）
+            const isChecked = this.checked;
+            // 获取当前URL
+            const currentUrl = new URL(window.location.href);
+            // 更新URL参数
+            // 默认开启（true），只有明确关闭时才添加false参数
+            if (isChecked) {
+                // 开启状态：删除参数或设置为true
+                currentUrl.searchParams.delete('toggleHeader');
+            } else {
+                // 关闭状态：明确设置为false
+                currentUrl.searchParams.set('toggleHeader', 'false');
+            }
+            // 更新浏览器URL（不刷新页面）
+            window.history.pushState({}, '', currentUrl.toString());
+            
+            // 保存URL参数到localStorage
+            if (window.urlCacheManager) {
+                window.urlCacheManager.saveCurrentURLParams();
+            }
+            
+            // 重新加载页面以应用新的状态
+            window.location.reload();
+        });
+    });
+</script>
+
+<!-- 隐藏字段用于存储数据 -->
+<input type="hidden" id="video-id" value="{{ .video.ID }}">
+<script type="application/json" id="channel-texts-data">{{ .channelTexts | toJSON }}</script>
+
+<!-- 引入视频详情页JavaScript -->
+<script src="/static/video-detail.js"></script>

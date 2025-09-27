@@ -1,0 +1,127 @@
+{{ if .toggleVocabulary }}
+    <!-- 完整转录文本概览 - 显示所有Channel -->
+    <div class="bg-white rounded-lg shadow-xl mb-4 p-4">
+        <div class="flex justify-between gap-2">
+            <div class="flex items-center gap-4">
+                <h3 class="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1">
+                    <i class="fas fa-language text-green-600"></i>
+                    Channel{{$.currentChannel}} 词汇统计
+                </h3>
+                {{if .allVocabulary}}
+                    <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                        共 {{len .allVocabulary}} 个词汇
+                    </span>
+                {{end}}
+            </div>
+            <input type="checkbox" checked="checked" class="toggle" id="toggleVocabulary"/>
+        </div>
+        <div role="tablist" class="tabs tabs-border">
+            {{range $index, $data := .channelTexts}}
+                <a role="tab"
+                   data-channel="{{$data.Channel}}"
+                   class="tab {{if eq $.currentChannel (printf "%d" $data.Channel)}} tab-active {{end}}"
+                   onclick="switchChannel('{{$data.Channel}}')">Channel {{$data.Channel}}</a>
+            {{end}}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+            {{if .vocabularyGroups}}
+                {{range $index, $group := .vocabularyGroups}}
+                    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+                        <div class="bg-blue-500 px-3 py-2 border-b border-gray-200">
+                            <h4 class="text-xs font-medium text-gray-700">组{{add $index 1}} ({{len $group}})</h4>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse">
+                                <thead>
+                                    <tr class="bg-gray-100 border-b border-gray-200">
+                                        <th class="text-left py-2 px-2 text-xs font-medium text-gray-700">word</th>
+                                        <th class="text-center py-2 px-2 text-xs font-medium text-gray-700">dict</th>
+                                        <th class="text-center py-2 px-2 text-xs font-medium text-gray-700">counter</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{range $group}}
+                                        <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                                            <td class="py-2 px-2 font-medium text-xs text-gray-800 truncate">{{.Word}}</td>
+                                            <td class="py-2 px-2 text-center">
+                                                <button onclick="showWordDetail('{{.Word}}', '{{.DictId}}')" 
+                                                        class="text-indigo-600 hover:text-indigo-800 transition-colors text-xs" 
+                                                        title="查看词典详情">
+                                                    {{if .DictId}}
+                                                        <i class="fas fa-book text-xs"></i>
+                                                    {{else}}
+                                                        <i class="fas fa-question text-xs"></i>
+                                                    {{end}}
+                                                </button>
+                                            </td>
+                                            <td class="py-2 px-2 text-center">
+                                                <div class="w-6 text-center mx-auto">
+                                                    {{if eq .Counter 1}}
+                                                        <span class="text-gray-500 font-medium text-xs">{{.Counter}}</span>
+                                                    {{else if and (ge .Counter 2) (le .Counter 4)}}
+                                                        <span class="text-blue-500 font-medium text-xs">{{.Counter}}</span>
+                                                    {{else if and (ge .Counter 5) (le .Counter 7)}}
+                                                        <span class="text-orange-500 font-medium text-xs">{{.Counter}}</span>
+                                                    {{else if and (ge .Counter 8) (le .Counter 15)}}
+                                                        <span class="text-purple-600 font-medium text-xs">{{.Counter}}</span>
+                                                    {{else if gt .Counter 15}}
+                                                        <span class="text-red-600 font-medium text-xs">{{.Counter}}</span>
+                                                    {{else}}
+                                                        <span class="text-green-600 font-medium text-xs">{{.Counter}}</span>
+                                                    {{end}}
+                                                </div>
+                                            </td>
+
+                                        </tr>
+                                    {{end}}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                {{end}}
+            {{else}}
+                <div class="col-span-full text-center text-gray-500 py-8">
+                    <i class="fas fa-info-circle text-2xl mb-2"></i>
+                    <p>暂无词汇数据</p>
+                </div>
+            {{end}}
+        </div>
+    </div>
+{{ else }}
+    <div class="bg-white rounded-lg shadow-xl mb-4 p-4">
+        <div class="flex justify-between gap-2">
+            <div class="flex items-center gap-4">
+                <h3 class="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1">
+                    <i class="fas fa-language text-green-600"></i>
+                    词汇统计
+                </h3>
+            </div>
+            <input type="checkbox" class="toggle" id="toggleVocabulary"/>
+        </div>
+    </div>
+{{ end }}
+
+<script>
+    const toggleVocabulary = document.getElementById('toggleVocabulary');
+    if (toggleVocabulary) {
+        toggleVocabulary.addEventListener('change', function() {
+            // 获取当前复选框状态（true/false）
+            const isChecked = this.checked;
+            // 获取当前URL
+            const currentUrl = new URL(window.location.href);
+            // 更新URL参数
+            // 默认开启（true），只有明确关闭时才添加false参数
+            if (isChecked) {
+                // 开启状态：删除参数或设置为true
+                currentUrl.searchParams.delete('toggleVocabulary');
+            } else {
+                // 关闭状态：明确设置为false
+                currentUrl.searchParams.set('toggleVocabulary', 'false');
+            }
+            // 更新浏览器URL（不刷新页面）
+            window.history.pushState({}, '', currentUrl.toString());
+            // 重新加载页面以应用新的状态
+            window.location.reload();
+        });
+    }
+</script>

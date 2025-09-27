@@ -1,0 +1,18 @@
+{
+  "name": "andyadmingo",
+  "version": "1.0.0",
+  "description": "一个基于 Go + Gin + GORM + PostgreSQL 的内容管理系统，专为 AndyColoring 涂色应用设计。",
+  "main": "index.js",
+  "scripts": {
+    "build:css": "npx @tailwindcss/cli -i app.css -o static/output.css --verbose"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@tailwindcss/cli": "^4.1.12",
+    "axios": "^1.10.0",
+    "daisyui": "^5.1.6",
+    "qiniu-js": "^3.4.3",
+    "tailwindcss": "^4.1.12"
+  }
+}

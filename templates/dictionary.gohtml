@@ -1,0 +1,147 @@
+<!-- 词典页面容器 -->
+<div class="flex-1 flex flex-col overflow-y-auto min-h-0 relative bg-gray-100">
+    <!-- 面包屑导航 - 横向排列 -->
+    <div class="p-4 bg-white border-b border-gray-200">
+        <div class="breadcrumbs text-sm">
+            <ul>
+                <li><a href="/admin/dashboard" class="flex items-center gap-1 text-gray-600 hover:text-gray-900">
+                        <i class="fas fa-home text-xs"></i><span>首页</span>
+                    </a></li>
+                <li class="flex items-center gap-1 text-gray-900">
+                    <i class="fas fa-book text-xs"></i><span>英文词库</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <!-- 搜索表单 -->
+    <div class="p-4 bg-white border-b border-gray-200">
+        <form method="GET" action="/admin/dictionary" class="flex items-center gap-2">
+            <div class="join">
+                <div>
+                    <label class="input validator join-item">
+                        <input type="text" placeholder="搜索单词..." name="search" value="{{.search}}" />
+                    </label>
+                    <div class="validator-hint hidden">请输入要搜索的单词</div>
+                </div>
+                <button class="btn btn-neutral join-item">搜索</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="flex-1 overflow-x-auto">
+        <table class="table table-xs w-full">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>单词</th>
+                <th>音标</th>
+                <th>翻译</th>
+                <th>词性</th>
+                <th>Collins</th>
+                <th>Oxford</th>
+                <th>标签</th>
+                <th>BNC</th>
+                <th>FRQ</th>
+                <th>时长</th>
+                <th>变形</th>
+                <th>详情</th>
+            </tr>
+            </thead>
+            <tbody>
+            {{range .words}}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-2 py-2 text-sm text-gray-500">{{.ID}}</td>
+                    <td class="px-2 py-2 text-sm font-medium text-gray-900">{{.Word}}</td>
+                    <td class="px-2 py-2 text-sm text-gray-500">{{.Phonetic}}</td>
+                    <td class="px-2 py-2 text-sm text-gray-700 max-w-xs">
+                        <div class="whitespace-pre-line break-words">{{removeNewlines .Translation}}</div>
+                    </td>
+                    <td class="px-2 py-2 text-sm text-gray-500">{{.Pos}}</td>
+                    <td class="px-2 py-2 text-sm text-gray-500">{{.Collins}}</td>
+                    <td class="px-2 py-2 text-sm text-gray-500">{{.Oxford}}</td>
+                    <td class="px-2 py-2 text-sm text-gray-500">{{.Tag}}</td>
+                    <td class="px-2 py-2 text-sm text-gray-500">{{.Bnc}}</td>
+                    <td class="px-2 py-2 text-sm text-gray-500">{{.Frq}}</td>
+                    <td class="px-2 py-2 text-sm text-gray-500">
+                        {{if .Duration}}
+                            {{if ne .Duration 0}}
+                                <span class="text-green-600 font-medium">{{.Duration}}ms</span>
+                            {{else}}
+                                <span class="text-gray-400">-</span>
+                            {{end}}
+                        {{else}}
+                            <span class="text-gray-400">-</span>
+                        {{end}}
+                    </td>
+                    <td class="px-2 py-2 text-sm text-gray-500">{{.Exchange}}</td>
+                    <td class="px-2 py-2 text-sm text-gray-700 max-w-xs">
+                        <div class="whitespace-pre-line break-words">{{removeNewlines .Detail}}</div>
+                    </td>
+                </tr>
+            {{end}}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- 底部分页器 -->
+    {{if .Page}}
+    <div class="p-4 bg-white border-t border-gray-200">
+        <div class="flex justify-center">
+            <div class="join">
+                {{if not .Page.IsFirst}}
+                    <a role="button" class="join-item btn btn-outline" href="/admin/dictionary?page=1{{if ne .search ""}}&search={{.search}}{{end}}">首页</a>
+                {{end}}
+
+                {{if .Page.HasPrevious}}
+                    <a role="button" class="join-item btn btn-outline" href="/admin/dictionary?page={{.Page.Previous}}{{if ne .search ""}}&search={{.search}}{{end}}">上一页</a>
+                {{end}}
+                
+                {{range .Page.Pages}}
+                    {{if eq .Num -1}}
+                        <span class="join-item btn btn-disabled">...</span>
+                    {{else}}
+                        {{if .IsCurrent}}
+                            <span class="join-item btn btn-primary">{{.Num}}</span>
+                        {{else}}
+                            <a role="button" class="join-item btn btn-outline" href="/admin/dictionary?page={{.Num}}{{if ne $.search ""}}&search={{$.search}}{{end}}">{{.Num}}</a>
+                        {{end}}
+                    {{end}}
+                {{end}}
+
+                {{if .Page.HasNext}}
+                    <a role="button" class="join-item btn btn-outline" href="/admin/dictionary?page={{.Page.Next}}{{if ne .search ""}}&search={{.search}}{{end}}">下一页</a>
+                {{end}}
+
+                {{if not .Page.IsLast}}
+                    <a role="button" class="join-item btn btn-outline" href="/admin/dictionary?page={{.Page.TotalPages}}{{if ne .search ""}}&search={{.search}}{{end}}">尾页</a>
+                {{end}}
+            </div>
+        </div>
+    </div>
+    {{end}}
+</div>
+
+<style>
+/* 确保换行符能正确显示 */
+.whitespace-pre-line {
+    white-space: pre-line;
+}
+
+.break-words {
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+/* 表格单元格样式 */
+.table td {
+    vertical-align: top;
+    padding: 0.5rem;
+}
+
+/* 长文本列的样式 */
+.max-w-xs {
+    max-width: 12rem;
+}
+</style>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.title}}</title>
+    <link href="/static/daisyui.css" rel="stylesheet">
+    <link href="/static/output.css" rel="stylesheet">
+    <link href="/static/font-awesome.all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- 导航栏 -->
+    <div class="navbar bg-base-100 shadow-lg">
+        <div class="navbar-start">
+            <div class="dropdown">
+                <div tabindex="0" role="button" class="btn btn-ghost lg:hidden">
+                    <i class="fas fa-bars"></i>
+                </div>
+                <ul tabindex="0" class="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-base-100 rounded-box w-52">
+                    <li><a href="/admin/dashboard"><i class="fas fa-home"></i>首页</a></li>
+                    <li><a href="/admin/videos"><i class="fas fa-video"></i>视频素材</a></li>
+                    <li><a href="/admin/ai-processed"><i class="fas fa-robot"></i>AI处理中</a></li>
+                    <li><a href="/admin/analytics"><i class="fas fa-chart-bar"></i>数据统计</a></li>
+                    <li><a href="/admin/dictionary"><i class="fas fa-book"></i>词典管理</a></li>
+                    <li><a href="/admin/users"><i class="fas fa-users"></i>用户管理</a></li>
+                </ul>
+            </div>
+            <a href="/admin/dashboard" class="btn btn-ghost text-xl">AndyColoring Admin</a>
+        </div>
+        <div class="navbar-center hidden lg:flex">
+            <ul class="menu menu-horizontal px-1">
+                <li><a href="/admin/dashboard"><i class="fas fa-home"></i>首页</a></li>
+                <li><a href="/admin/videos"><i class="fas fa-video"></i>视频素材</a></li>
+                <li><a href="/admin/ai-processed"><i class="fas fa-robot"></i>AI处理中</a></li>
+                <li><a href="/admin/analytics"><i class="fas fa-chart-bar"></i>数据统计</a></li>
+                <li><a href="/admin/dictionary"><i class="fas fa-book"></i>词典管理</a></li>
+                <li><a href="/admin/users"><i class="fas fa-users"></i>用户管理</a></li>
+            </ul>
+        </div>
+        <div class="navbar-end">
+            <div class="dropdown dropdown-end">
+                <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar">
+                    <div class="w-10 rounded-full">
+                        <i class="fas fa-user text-xl"></i>
+                    </div>
+                </div>
+                <ul tabindex="0" class="menu menu-sm dropdown-content mt-3 z-[1] p-2 shadow bg-base-100 rounded-box w-52">
+                    <li><span class="text-sm text-gray-600">{{.userName}}</span></li>
+                    <li><a href="/logout"><i class="fas fa-sign-out-alt"></i>退出登录</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主要内容 -->
+    <div class="container mx-auto px-4 py-8">
+        <!-- 错误信息卡片 -->
+        <div class="max-w-2xl mx-auto">
+            <div class="card bg-white shadow-xl">
+                <div class="card-body">
+                    <!-- 错误图标 -->
+                    <div class="flex justify-center mb-6">
+                        <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-exclamation-triangle text-red-600 text-3xl"></i>
+                        </div>
+                    </div>
+
+                    <!-- 错误标题 -->
+                    <h1 class="text-2xl font-bold text-center text-gray-800 mb-4">
+                        {{.error}}
+                    </h1>
+
+                    <!-- 错误消息 -->
+                    <div class="text-center mb-6">
+                        <p class="text-gray-600 text-lg">{{.message}}</p>
+                    </div>
+
+                    <!-- 错误详情 -->
+                    {{if .details}}
+                    <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                        <h3 class="text-sm font-semibold text-gray-700 mb-2">错误详情：</h3>
+                        <p class="text-sm text-gray-600 font-mono break-all">{{.details}}</p>
+                    </div>
+                    {{end}}
+
+                    <!-- 操作按钮 -->
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <a href="/admin/dashboard" class="btn btn-primary">
+                            <i class="fas fa-home mr-2"></i>返回首页
+                        </a>
+                        <button onclick="window.location.reload()" class="btn btn-outline">
+                            <i class="fas fa-redo mr-2"></i>重新加载
+                        </button>
+                        <a href="javascript:history.back()" class="btn btn-ghost">
+                            <i class="fas fa-arrow-left mr-2"></i>返回上页
+                        </a>
+                    </div>
+
+                    <!-- 联系信息 -->
+                    <div class="text-center mt-8 pt-6 border-t border-gray-200">
+                        <p class="text-sm text-gray-500">
+                            如果问题持续存在，请联系系统管理员
+                        </p>
+                        <p class="text-xs text-gray-400 mt-2">
+                            错误时间：{{now | formatDateTime}}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="footer footer-center p-4 bg-base-300 text-base-content">
+        <div>
+            <p>Copyright © 2024 - All rights reserved by AndyColoring</p>
+        </div>
+    </footer>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

@@ -1,0 +1,302 @@
+
+<div class="space-y-6">
+    <!-- 页面头部 -->
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900">数据分析</h1>
+            <p class="mt-1 text-sm text-gray-500">应用使用统计和趋势分析</p>
+        </div>
+        <div class="flex space-x-2">
+            <select id="timeRange" class="select select-bordered w-full" onchange="loadAnalytics()">
+                <option value="7">最近7天</option>
+                <option value="30" selected>最近30天</option>
+                <option value="90">最近90天</option>
+                <option value="365">最近一年</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="statsCards">
+        <!-- 统计卡片将通过 JavaScript 动态加载 -->
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 用户活跃度图表 -->
+        <div class="card">
+            <div class="px-4 py-5 sm:p-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">用户活跃度</h3>
+                <canvas id="userActivityChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- 内容上传趋势 -->
+        <div class="card">
+            <div class="px-4 py-5 sm:p-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">内容上传趋势</h3>
+                <canvas id="contentUploadChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- 热门分类 -->
+        <div class="card">
+            <div class="px-4 py-5 sm:p-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">热门分类</h3>
+                <canvas id="categoryChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- 用户留存率 -->
+        <div class="card">
+            <div class="px-4 py-5 sm:p-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">用户留存率</h3>
+                <canvas id="retentionChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详细数据表格 -->
+    <div class="card">
+        <div class="px-4 py-5 sm:p-6">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">详细数据</h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">日期</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">新增用户</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">活跃用户</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">上传作品</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">评论数</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">点赞数</th>
+                        </tr>
+                    </thead>
+                    <tbody id="analyticsTable" class="bg-white divide-y divide-gray-200">
+                        <!-- 数据将通过 JavaScript 动态加载 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/static/chart.js"  onload="loadAnalytics()"></script>
+<script>
+import axios from "axios";
+let charts = {};
+// 页面加载时执行
+// document.addEventListener('DOMContentLoaded', function() {
+//     loadAnalytics();
+// });
+
+// 加载分析数据
+async function loadAnalytics() {
+    try {
+        const days = document.getElementById('timeRange').value;
+        
+        const response = await axios.get(`/admin/api/analytics?days=${days}`);
+        const data = response.data.data;
+        
+        // renderStatsCards(data.overview);
+        // renderAnalyticsTable(data.daily);
+        renderCharts(data);
+    } catch (error) {
+        console.error('Failed to load analytics:', error);
+        showMessage('加载数据失败', 'error');
+    }
+}
+
+// 渲染统计卡片
+function renderStatsCards(overview) {
+    const container = document.getElementById('statsCards');
+    container.innerHTML = '';
+    
+    const stats = [
+        {
+            title: '总用户数',
+            value: overview.total_users,
+            change: overview.user_growth,
+            icon: 'fas fa-users',
+            color: 'bg-blue-500'
+        },
+        {
+            title: '活跃用户',
+            value: overview.active_users,
+            change: overview.active_growth,
+            icon: 'fas fa-user-check',
+            color: 'bg-green-500'
+        },
+        {
+            title: '总作品数',
+            value: overview.total_artworks,
+            change: overview.artwork_growth,
+            icon: 'fas fa-palette',
+            color: 'bg-purple-500'
+        },
+        {
+            title: '总评论数',
+            value: overview.total_comments,
+            change: overview.comment_growth,
+            icon: 'fas fa-comments',
+            color: 'bg-orange-500'
+        }
+    ];
+    
+    stats.forEach(stat => {
+        const card = document.createElement('div');
+        card.className = 'card p-6';
+        card.innerHTML = `
+            <div class="flex items-center">
+                <div class="flex-shrink-0">
+                    <div class="h-8 w-8 rounded-md ${stat.color} flex items-center justify-center">
+                        <i class="${stat.icon} text-white text-sm"></i>
+                    </div>
+                </div>
+                <div class="ml-4 w-0 flex-1">
+                    <dl>
+                        <dt class="text-sm font-medium text-gray-500 truncate">${stat.title}</dt>
+                        <dd class="flex items-baseline">
+                            <div class="text-2xl font-semibold text-gray-900">${stat.value.toLocaleString()}</div>
+                            <div class="ml-2 flex items-baseline text-sm font-semibold ${stat.change >= 0 ? 'text-green-600' : 'text-red-600'}">
+                                ${stat.change >= 0 ? '+' : ''}${stat.change}%
+                            </div>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+// 渲染分析表格
+function renderAnalyticsTable(dailyData) {
+    const tbody = document.getElementById('analyticsTable');
+    tbody.innerHTML = '';
+    
+    dailyData.forEach(day => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${new Date(day.date).toLocaleDateString()}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${day.new_users}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${day.active_users}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${day.artworks}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${day.comments}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${day.likes}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+// 渲染图表
+function renderCharts(data) {
+    // 销毁现有图表
+    Object.values(charts).forEach(chart => {
+        if (chart) chart.destroy();
+    });
+    charts = {};
+    
+    // 用户活跃度图表
+    const userActivityCtx = document.getElementById('userActivityChart').getContext('2d');
+    charts.userActivity = new Chart(userActivityCtx, {
+        type: 'line',
+        data: {
+            labels: data.daily.map(d => new Date(d.date).toLocaleDateString()),
+            datasets: [{
+                label: '活跃用户',
+                data: data.daily.map(d => d.active_users),
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    // 内容上传趋势图表
+    const contentUploadCtx = document.getElementById('contentUploadChart').getContext('2d');
+    charts.contentUpload = new Chart(contentUploadCtx, {
+        type: 'bar',
+        data: {
+            labels: data.daily.map(d => new Date(d.date).toLocaleDateString()),
+            datasets: [{
+                label: '上传作品',
+                data: data.daily.map(d => d.artworks),
+                backgroundColor: 'rgba(147, 51, 234, 0.8)'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    // 热门分类图表
+    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+    charts.category = new Chart(categoryCtx, {
+        type: 'doughnut',
+        data: {
+            labels: data.categories.map(c => c.name),
+            datasets: [{
+                data: data.categories.map(c => c.count),
+                backgroundColor: [
+                    'rgba(59, 130, 246, 0.8)',
+                    'rgba(16, 185, 129, 0.8)',
+                    'rgba(245, 158, 11, 0.8)',
+                    'rgba(239, 68, 68, 0.8)',
+                    'rgba(147, 51, 234, 0.8)'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+    
+    // 用户留存率图表
+    const retentionCtx = document.getElementById('retentionChart').getContext('2d');
+    charts.retention = new Chart(retentionCtx, {
+        type: 'line',
+        data: {
+            labels: ['1天', '7天', '30天', '90天'],
+            datasets: [{
+                label: '留存率',
+                data: data.retention,
+                borderColor: 'rgb(16, 185, 129)',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+</script>

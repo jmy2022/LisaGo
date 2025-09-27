@@ -1,0 +1,466 @@
+
+    <div class="max-w-6xl mx-auto my-12 p-8 bg-white rounded-lg shadow-lg">
+        <!-- 头部区域 -->
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-2xl font-bold text-gray-800"><i class="fas fa-upload mr-2"></i> 上传线稿</h2>
+            <button type="button" id="uploadBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                <i class="fas fa-upload mr-2"></i> 开始上传
+            </button>
+        </div>
+        
+        <!-- 主要内容区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 左侧表单 -->
+            <div class="space-y-6">
+                <form id="qiniuUploadForm" class="space-y-6">
+                    <div class="space-y-2">
+                        <label for="titleInput" class="block text-sm font-medium text-gray-700">标题</label>
+                        <input type="text" id="titleInput" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="请输入线稿标题">
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label for="categorySelect" class="block text-sm font-medium text-gray-700">分类</label>
+                        <select id="categorySelect" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            {{range .categories}}
+                            <option value="{{.ID}}">{{.Name}}</option>
+                            {{end}}
+                        </select>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label for="uploadFile" class="block text-sm font-medium text-gray-700">选择SVG文件</label>
+                        <input type="file" id="uploadFile" accept=".svg" onchange="updateFileKey()" class="hidden" />
+                        <div class="text-sm text-gray-600">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            点击右侧预览区域或拖拽文件到预览区域
+                        </div>
+                        <div id="fileInfo" class="hidden mt-2 p-3 bg-blue-50 border border-blue-200 rounded-md">
+                            <div class="flex items-center">
+                                <i class="fas fa-file-code text-blue-500 mr-2"></i>
+                                <div class="flex-1">
+                                    <div class="text-sm font-medium text-blue-800" id="fileName"></div>
+                                    <div class="text-xs text-blue-600" id="fileSize"></div>
+                                </div>
+                                <button type="button" onclick="clearFile()" class="text-blue-500 hover:text-blue-700">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+                
+                <div id="resultDiv"></div>
+                
+                <!-- 上传进度条 -->
+                <div id="uploadProgress" class="mt-4 hidden">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-gray-700">上传进度</span>
+                        <span id="progressText" class="text-sm text-gray-500">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="progressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧预览区域 -->
+            <div class="space-y-4">
+                <div id="svgPreview" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-3">SVG预览：</label>
+                    <div id="previewContainer" class="border border-gray-200 rounded-lg p-6 bg-gray-50 w-full h-96 overflow-auto text-center shadow-inner flex items-center justify-center"></div>
+                </div>
+                
+                <!-- 预览占位符 - 支持拖拽和点击 -->
+                <div id="previewPlaceholder" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center text-gray-500 bg-gray-50 w-full h-96 flex items-center justify-center transition-all duration-200 hover:border-blue-400 hover:bg-blue-50 cursor-pointer" 
+                     onclick="document.getElementById('uploadFile').click()"
+                     ondrop="handleDrop(event)"
+                     ondragover="handleDragOver(event)"
+                     ondragleave="handleDragLeave(event)">
+                    <div>
+                        <i class="fas fa-cloud-upload-alt text-6xl mb-6 text-gray-400 hover:text-blue-500 transition-colors duration-200"></i>
+                        <p class="text-lg font-medium mb-2">拖拽SVG文件到此处或点击选择</p>
+                        <p class="text-sm text-gray-400">支持SVG格式文件</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+                                  // 七牛云上传处理
+             class QiniuUploader {
+                 constructor() {
+                     this.uploadUrl = 'http://up-na0.qiniup.com';
+                     this.token = "{{.token}}";
+                     this.domain = "{{.domain}}";
+                     this.userId = "{{.userId}}";
+                 }
+ 
+                 // 从表单获取参数
+                 getFormData() {
+                     const title = document.getElementById('titleInput').value || '';
+                     const categoryId = document.getElementById('categorySelect').value || 'cat-001';
+                     const file = document.getElementById('uploadFile').files[0];
+                     
+                     return {
+                         title,
+                         categoryId,
+                         userId: this.userId,
+                         file
+                     };
+                 }
+ 
+                 // 上传文件
+                 async uploadFile(file, customData = {}) {
+                     return new Promise((resolve, reject) => {
+                         // 创建FormData
+                         const formData = new FormData();
+                         formData.append('file', file);
+                         formData.append('token', this.token);
+                         
+                         // 生成文件key
+                         const timestamp = Date.now();
+                         const key = `raw/${timestamp}-${file.name}`;
+                         formData.append('key', key);
+                         
+                         // 添加自定义数据
+                         Object.keys(customData).forEach(key => {
+                             formData.append(`x:${key}`, customData[key]);
+                         });
+ 
+                         // 使用XMLHttpRequest来监听进度
+                         const xhr = new XMLHttpRequest();
+                         
+                         // 监听上传进度
+                         xhr.upload.addEventListener('progress', (event) => {
+                             if (event.lengthComputable) {
+                                 const percentComplete = Math.round((event.loaded / event.total) * 100);
+                                 this.updateProgress(percentComplete);
+                             }
+                         });
+                         
+                         // 监听请求完成
+                         xhr.addEventListener('load', () => {
+                             if (xhr.status >= 200 && xhr.status < 300) {
+                                 try {
+                                     const result = JSON.parse(xhr.responseText);
+                                     resolve({
+                                         success: true,
+                                         data: result,
+                                         url: `${this.domain}/${result.key}`
+                                     });
+                                 } catch (error) {
+                                     reject(new Error('响应解析失败'));
+                                 }
+                             } else {
+                                 reject(new Error('上传失败'));
+                             }
+                         });
+                         
+                         // 监听错误
+                         xhr.addEventListener('error', () => {
+                             reject(new Error('网络错误'));
+                         });
+                         
+                         // 监听超时
+                         xhr.addEventListener('timeout', () => {
+                             reject(new Error('上传超时'));
+                         });
+                         
+                         // 发送请求
+                         xhr.open('POST', this.uploadUrl);
+                         xhr.send(formData);
+                     });
+                 }
+                 
+                 // 更新进度条
+                 updateProgress(percent) {
+                     const progressBar = document.getElementById('progressBar');
+                     const progressText = document.getElementById('progressText');
+                     const uploadProgress = document.getElementById('uploadProgress');
+                     
+                     if (progressBar && progressText && uploadProgress) {
+                         progressBar.style.width = percent + '%';
+                         progressText.textContent = percent + '%';
+                         
+                         // 显示进度条
+                         if (uploadProgress.classList.contains('hidden')) {
+                             uploadProgress.classList.remove('hidden');
+                         }
+                     }
+                 }
+                 
+                 // 隐藏进度条
+                 hideProgress() {
+                     const uploadProgress = document.getElementById('uploadProgress');
+                     if (uploadProgress) {
+                         uploadProgress.classList.add('hidden');
+                     }
+                 }
+ 
+                 // 上传线稿文件
+                 async uploadLineArt() {
+                     const formData = this.getFormData();
+                     
+                     if (!formData.file) {
+                         throw new Error('请选择文件');
+                     }
+                     
+                     // 验证文件类型
+                     if (formData.file.type !== 'image/svg+xml' && !formData.file.name.toLowerCase().endsWith('.svg')) {
+                         throw new Error('只支持SVG格式的文件');
+                     }
+                     
+                     if (!formData.title) {
+                         throw new Error('请输入标题');
+                     }
+                     
+                     const customData = {
+                         title: formData.title,
+                         categoryId: formData.categoryId,
+                         userId: formData.userId
+                     };
+ 
+                     return await this.uploadFile(formData.file, customData);
+                 }
+             }
+
+                     // 使用示例
+             document.addEventListener('DOMContentLoaded', function() {
+                 const uploader = new QiniuUploader();
+ 
+                 // 初始化预览占位符
+                 const previewPlaceholder = document.getElementById('previewPlaceholder');
+                 if (previewPlaceholder) {
+                     previewPlaceholder.classList.remove('hidden');
+                 }
+ 
+                 // 文件上传处理
+                 const uploadBtn = document.getElementById('uploadBtn');
+                 const resultDiv = document.getElementById('resultDiv');
+ 
+                 if (uploadBtn) {
+                     uploadBtn.addEventListener('click', async function() {
+                         try {
+                             // 禁用上传按钮
+                             uploadBtn.disabled = true;
+                             uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> 上传中...';
+                             
+                             // 清空之前的结果
+                             resultDiv.innerHTML = '';
+                             
+                             // 上传文件
+                             const result = await uploader.uploadLineArt();
+ 
+                             if (result.success) {
+                                 resultDiv.innerHTML = `
+                                     <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-md">
+                                         <h4 class="font-medium text-lg mb-2">上传成功！</h4>
+                                         <p class="text-sm mb-1">文件: ${result.data.key}</p>
+                                         <p class="text-sm mb-1">标题: ${result.data.title || '未设置'}</p>
+                                         <p class="text-sm">URL: <a href="${result.url}" target="_blank" class="text-blue-600 hover:text-blue-800 underline">${result.url}</a></p>
+                                     </div>
+                                 `;
+                                 
+                                 // 重置表单
+                                 resetForm();
+                             } else {
+                                 resultDiv.innerHTML = `
+                                     <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-md">
+                                         <h4 class="font-medium text-lg mb-2">上传失败</h4>
+                                         <p class="text-sm">错误: ${result.error}</p>
+                                     </div>
+                                 `;
+                             }
+                         } catch (error) {
+                             resultDiv.innerHTML = `
+                                 <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-md">
+                                     <h4 class="font-medium text-lg mb-2">上传失败</h4>
+                                     <p class="text-sm">错误: ${error.message}</p>
+                                 </div>
+                             `;
+                         } finally {
+                             // 恢复上传按钮
+                             uploadBtn.disabled = false;
+                             uploadBtn.innerHTML = '<i class="fas fa-upload mr-2"></i> 开始上传';
+                             
+                             // 隐藏进度条
+                             uploader.hideProgress();
+                         }
+                     });
+                 }
+                          });
+ 
+             // 更新文件key的函数
+             function updateFileKey() {
+                 const fileInput = document.getElementById('uploadFile');
+                 const svgPreview = document.getElementById('svgPreview');
+                 const previewContainer = document.getElementById('previewContainer');
+                 const previewPlaceholder = document.getElementById('previewPlaceholder');
+                 const fileInfo = document.getElementById('fileInfo');
+                 const fileName = document.getElementById('fileName');
+                 const fileSize = document.getElementById('fileSize');
+                 
+                 if (fileInput.files.length > 0) {
+                     const file = fileInput.files[0];
+                     
+                     // 检查文件类型
+                     if (file.type !== 'image/svg+xml' && !file.name.toLowerCase().endsWith('.svg')) {
+                         alert('请选择SVG格式的文件！');
+                         fileInput.value = '';
+                         svgPreview.classList.add('hidden');
+                         previewPlaceholder.classList.remove('hidden');
+                         fileInfo.classList.add('hidden');
+                         return;
+                     }
+                     
+                     // 显示文件信息
+                     fileName.textContent = file.name;
+                     fileSize.textContent = formatFileSize(file.size);
+                     fileInfo.classList.remove('hidden');
+                     
+                     // 如果标题为空，使用文件名作为标题
+                     const titleInput = document.getElementById('titleInput');
+                     if (titleInput.value === '') {
+                         titleInput.value = file.name.replace(/\.[^/.]+$/, ""); // 移除文件扩展名
+                     }
+                     
+                     // 预览SVG
+                     const reader = new FileReader();
+                     reader.onload = function(e) {
+                         const svgContent = e.target.result;
+                         
+                         // 隐藏占位符，显示预览区域
+                         previewPlaceholder.classList.add('hidden');
+                         svgPreview.classList.remove('hidden');
+                         
+                         // 设置预览内容
+                         previewContainer.innerHTML = svgContent;
+                         
+                         // 调整SVG大小以适应预览区域
+                         const svgElement = previewContainer.querySelector('svg');
+                         if (svgElement) {
+                             svgElement.classList.add('w-full', 'h-auto', 'max-w-full', 'max-h-full', 'mx-auto', 'object-contain');
+                             
+                             // 设置SVG的viewBox以保持比例
+                             if (!svgElement.getAttribute('viewBox') && svgElement.getAttribute('width') && svgElement.getAttribute('height')) {
+                                 const width = svgElement.getAttribute('width');
+                                 const height = svgElement.getAttribute('height');
+                                 svgElement.setAttribute('viewBox', `0 0 ${width} ${height}`);
+                             }
+                         }
+                     };
+                     reader.readAsText(file);
+                 } else {
+                     // 没有选择文件时显示占位符，隐藏预览
+                     svgPreview.classList.add('hidden');
+                     previewPlaceholder.classList.remove('hidden');
+                     fileInfo.classList.add('hidden');
+                 }
+             }
+             
+             // 格式化文件大小
+             function formatFileSize(bytes) {
+                 if (bytes === 0) return '0 Bytes';
+                 const k = 1024;
+                 const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                 const i = Math.floor(Math.log(bytes) / Math.log(k));
+                 return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+             }
+             
+             // 清除文件
+             function clearFile() {
+                 const fileInput = document.getElementById('uploadFile');
+                 fileInput.value = '';
+                 updateFileKey();
+             }
+ 
+             // 拖拽处理函数
+             function handleDragOver(event) {
+                 event.preventDefault();
+                 event.stopPropagation();
+                 const placeholder = document.getElementById('previewPlaceholder');
+                 placeholder.classList.add('border-blue-500', 'bg-blue-50');
+                 placeholder.classList.remove('border-gray-300', 'bg-gray-50');
+             }
+             
+             function handleDragLeave(event) {
+                 event.preventDefault();
+                 event.stopPropagation();
+                 const placeholder = document.getElementById('previewPlaceholder');
+                 placeholder.classList.remove('border-blue-500', 'bg-blue-50');
+                 placeholder.classList.add('border-gray-300', 'bg-gray-50');
+             }
+             
+             function handleDrop(event) {
+                 event.preventDefault();
+                 event.stopPropagation();
+                 
+                 const placeholder = document.getElementById('previewPlaceholder');
+                 placeholder.classList.remove('border-blue-500', 'bg-blue-50');
+                 placeholder.classList.add('border-gray-300', 'bg-gray-50');
+                 
+                 const files = event.dataTransfer.files;
+                 if (files.length > 0) {
+                     const file = files[0];
+                     
+                     // 验证文件类型
+                     if (file.type !== 'image/svg+xml' && !file.name.toLowerCase().endsWith('.svg')) {
+                         alert('请选择SVG格式的文件！');
+                         return;
+                     }
+                     
+                     // 设置文件到input
+                     const fileInput = document.getElementById('uploadFile');
+                     fileInput.files = files;
+                     
+                     // 更新预览
+                     updateFileKey();
+                 }
+             }
+             
+             // 重置表单函数
+             function resetForm() {
+                 // 重置输入框
+                 document.getElementById('titleInput').value = '';
+                 // 重置分类选择为第一个选项
+                 const categorySelect = document.getElementById('categorySelect');
+                 if (categorySelect.options.length > 0) {
+                     categorySelect.selectedIndex = 0;
+                 }
+                 document.getElementById('uploadFile').value = '';
+                 
+                 // 重置预览区域
+                 const svgPreview = document.getElementById('svgPreview');
+                 const previewPlaceholder = document.getElementById('previewPlaceholder');
+                 const previewContainer = document.getElementById('previewContainer');
+                 
+                 // 清空预览内容
+                 previewContainer.innerHTML = '';
+                 
+                 // 隐藏预览，显示占位符
+                 svgPreview.classList.add('hidden');
+                 previewPlaceholder.classList.remove('hidden');
+                 
+                 // 隐藏进度条
+                 const uploadProgress = document.getElementById('uploadProgress');
+                 if (uploadProgress) {
+                     uploadProgress.classList.add('hidden');
+                 }
+                 
+                 // 重置进度条
+                 const progressBar = document.getElementById('progressBar');
+                 const progressText = document.getElementById('progressText');
+                 if (progressBar && progressText) {
+                     progressBar.style.width = '0%';
+                     progressText.textContent = '0%';
+                 }
+                 
+                 // 隐藏文件信息
+                 const fileInfo = document.getElementById('fileInfo');
+                 if (fileInfo) {
+                     fileInfo.classList.add('hidden');
+                 }
+             }
+ 
+         </script>

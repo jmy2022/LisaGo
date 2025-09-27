@@ -1,0 +1,8 @@
+# 忽略 Mac 资源分叉文件
+._*
+node_modules/
+tmp/
+tmp/*
+tmp/main.exe
+.env
+.idea

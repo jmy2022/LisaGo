@@ -1,0 +1,270 @@
+
+<div class="container mx-auto max-w-none h-[calc(100vh-80px)] overflow-y-auto pb-25">
+    <!-- 面包屑导航 - 横向排列 -->
+    <div class="breadcrumbs text-sm">
+        <ul>
+            <li><a href="/admin/dashboard" class="flex items-center gap-1 text-gray-600 hover:text-gray-900">
+                    <i class="fas fa-home text-xs"></i>首页
+                </a></li>
+            <li><a href="/admin/videos" class="flex items-center gap-1 text-gray-600 hover:text-gray-900">
+                    <i class="fas fa-folder text-xs"></i>视频素材
+                </a></li>
+            {{if .Data}}
+                <li class="flex items-center gap-1 text-gray-900">
+                    <i class="fas fa-video text-xs"></i>{{.Data.Name}}
+                </li>
+            {{else}}
+                <li class="flex items-center gap-1 text-gray-900">
+                    <i class="fas fa-video text-xs"></i>未分类
+                </li>
+            {{end}}
+        </ul>
+    </div>
+    <!-- 消息提示 -->
+    {{if .success}}
+    <div class="alert alert-success">
+        <div class="flex items-center">
+            <i class="fas fa-check-circle mr-2"></i>
+            <span>{{.success}}</span>
+        </div>
+    </div>
+    {{end}}
+
+    {{if .error}}
+    <div class="alert alert-error">
+        <div class="flex items-center">
+            <i class="fas fa-exclamation-circle mr-2"></i>
+            <span>{{.error}}</span>
+        </div>
+    </div>
+    {{end}}
+
+    <!-- 页面头部 -->
+    <div class="flex justify-between items-center">
+        <div class="flex items-center space-x-4">
+            <div class="text-sm text-gray-600">
+                共 {{.total}} 个视频
+            </div>
+            <!-- 搜索框 -->
+            <form method="GET" action="/admin/categories/{{.Data.ID}}" class="flex items-center space-x-2">
+                <input type="text" name="search" value="{{.search}}" placeholder="搜索视频标题..."
+                       class="input input-sm input-bordered w-64">
+                <select name="status" class="select select-sm select-bordered">
+                    <option value="">所有状态</option>
+                    <option value="NotStarted" {{if eq .status "NotStarted"}}selected{{end}}>未开始</option>
+                    <option value="Running" {{if eq .status "Running"}}selected{{end}}>转录中</option>
+                    <option value="Succeeded" {{if eq .status "Succeeded"}}selected{{end}}>转录完成</option>
+                    <option value="ProcessingData" {{if eq .status "ProcessingData"}}selected{{end}}>处理数据中</option>
+                    <option value="Completed" {{if eq .status "Completed"}}selected{{end}}>已完成</option>
+                    <option value="Failed" {{if eq .status "Failed"}}selected{{end}}>失败</option>
+                </select>
+                <button type="submit" class="btn btn-sm btn-primary">
+                    <i class="fas fa-search mr-1"></i>搜索
+                </button>
+                {{if or (ne .search "") (ne .status "")}}
+                    <a href="/admin/categories/{{.Data.ID}}" class="btn btn-sm btn-outline">
+                        <i class="fas fa-times mr-1"></i>清除
+                    </a>
+                {{end}}
+            </form>
+
+        </div>
+        <a href="/admin/video/{{.Data.ID}}/add-http" class="btn btn-primary flex items-center">
+            <i class="fas fa-plus mr-2"></i>
+            添加视频
+        </a>
+    </div>
+
+    <!-- 内容区域 -->
+    {{if eq .view "grid"}}
+    <!-- 网格视图 -->
+    <div class="px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10 gap-4">
+    {{range .videos}}
+        <div class="card w-full overflow-hidden hover:shadow-lg transition-shadow duration-200">
+            <!-- 图片预览 -->
+            <div class="aspect-square bg-gray-100 relative overflow-hidden">
+                <img src="{{.ThumbUrl}}" alt="{{.Title}}" class="w-full h-full object-cover">
+                <!-- 状态标签 -->
+                <div class="absolute top-2 right-2">
+                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 
+                        {{if eq .Status "Completed"}}bg-green-100 text-green-800
+                        {{else if eq .Status "Succeeded"}}bg-blue-100 text-blue-800
+                        {{else if eq .Status "ProcessingData"}}bg-orange-100 text-orange-800
+                        {{else if eq .Status "Running"}}bg-yellow-100 text-yellow-800
+                        {{else if eq .Status "Failed"}}bg-red-100 text-red-800
+                        {{else}}bg-gray-100 text-gray-800{{end}}">
+                        {{if eq .Status "Completed"}}已完成
+                        {{else if eq .Status "Succeeded"}}转录完成
+                        {{else if eq .Status "ProcessingData"}}处理数据中
+                        {{else if eq .Status "Running"}}转录中
+                        {{else if eq .Status "Failed"}}失败
+                        {{else if eq .Status "NotStarted"}}未开始
+                        {{else}}未知{{end}}
+                    </span>
+                </div>
+            </div>
+
+            <!-- 内容信息 -->
+            <div class="p-4">
+                <h3 class="text-lg font-semibold text-gray-900 mb-2 truncate">
+                    <a href="/admin/video/detail/{{.ID}}" class="hover:underline">{{.Title}}</a>
+                </h3>
+                <div class="space-y-2 text-sm text-gray-600">
+                    {{if .FileSize}}
+                    <div class="flex items-center">
+                        <i class="fas fa-file mr-2 text-gray-400"></i>
+                        <span>{{.FileSize | formatFileSize}}</span>
+                    </div>
+                    {{end}}
+                    {{if .Remark}}
+                    <div class="flex items-center">
+                        <i class="fas fa-comment mr-2 text-gray-400"></i>
+                        <span class="truncate">{{.Remark}}</span>
+                    </div>
+                    {{end}}
+                    {{if .Error}}
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-triangle mr-2 text-red-400"></i>
+                        <span class="truncate text-red-600">{{.Error}}</span>
+                    </div>
+                    {{end}}
+                    <div class="flex items-center">
+                        <i class="fas fa-calendar mr-2 text-gray-400"></i>
+                        <span>{{.CreatedAt.Format "2006-01-02"}}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {{end}}
+    </div>
+    {{else}}
+    <!-- 列表视图 -->
+    <div class="card shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="table w-full">
+                <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">预览</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">标题</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">文件大小</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">备注</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">错误信息</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">创建时间</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                {{range .videos}}
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden">
+                            <img src="{{.ThumbUrl}}" alt="{{.Title}}" class="w-full h-full object-cover"
+                                 onerror="this.src='/static/empty.jpg'; this.onerror=null;">
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        <a href="/admin/video/detail/{{.ID}}" class="hover:underline">{{.Title}}</a>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{if .FileSize}}{{.FileSize | formatFileSize}}{{else}}-{{end}}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                {{if eq .Status "Completed"}}bg-green-100 text-green-800
+                                {{else if eq .Status "Succeeded"}}bg-blue-100 text-blue-800
+                                {{else if eq .Status "ProcessingData"}}bg-orange-100 text-orange-800
+                                {{else if eq .Status "Running"}}bg-yellow-100 text-yellow-800
+                                {{else if eq .Status "Failed"}}bg-red-100 text-red-800
+                                {{else}}bg-gray-100 text-gray-800{{end}}">
+                                {{if eq .Status "Completed"}}已完成
+                                {{else if eq .Status "Succeeded"}}转录完成
+                                {{else if eq .Status "ProcessingData"}}处理数据中
+                                {{else if eq .Status "Running"}}转录中
+                                {{else if eq .Status "Failed"}}失败
+                                {{else if eq .Status "NotStarted"}}未开始
+                                {{else}}未知{{end}}
+                            </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {{if .Remark}}
+                            <span class="truncate max-w-xs block" title="{{.Remark}}">{{.Remark}}</span>
+                        {{else}}
+                            -
+                        {{end}}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {{if .Error}}
+                            <span class="text-red-600 truncate max-w-xs block" title="{{.Error}}">{{.Error}}</span>
+                        {{else}}
+                            -
+                        {{end}}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{.CreatedAt.Format "2006-01-02 15:04"}}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <a href="/admin/video/detail/{{.ID}}" class="text-blue-600 hover:text-blue-900 mr-3">查看</a>
+                        <button onclick="deleteVideo('{{.ID}}')" class="text-red-600 hover:text-red-900">删除</button>
+                    </td>
+                </tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {{end}}
+
+    <!-- 底部分页器 -->
+    <div class="mt-8 flex justify-center">
+        <div class="join">
+            {{if not .Page.IsFirst}}
+            <a role="button" class="join-item btn btn-outline" href="/admin/categories/{{.Data.ID}}?page=1{{if ne .search ""}}&search={{.search}}{{end}}{{if ne .status ""}}&status={{.status}}{{end}}">首页</a>
+            {{end}}
+
+            {{if .Page.HasPrevious}}
+            <a role="button" class="join-item btn btn-outline" href="/admin/categories/{{.Data.ID}}?page={{.Page.Previous}}{{if ne .search ""}}&search={{.search}}{{end}}{{if ne .status ""}}&status={{.status}}{{end}}">上一页</a>
+            {{end}}
+
+            {{range .Page.Pages}}
+            {{if eq .Num -1}}
+            <span class="join-item btn btn-disabled">...</span>
+            {{else}}
+            {{if .IsCurrent}}
+            <a role="button" class="join-item btn btn-primary">{{.Num}}</a>
+            {{else}}
+            <a role="button" class="join-item btn btn-outline" href="/admin/categories/{{$.Data.ID}}?page={{.Num}}{{if ne $.search ""}}&search={{$.search}}{{end}}{{if ne $.status ""}}&status={{$.status}}{{end}}">{{.Num}}</a>
+            {{end}}
+            {{end}}
+            {{end}}
+
+            {{if .Page.HasNext}}
+            <a role="button" class="join-item btn btn-outline" href="/admin/categories/{{.Data.ID}}?page={{.Page.Next}}{{if ne .search ""}}&search={{.search}}{{end}}{{if ne .status ""}}&status={{.status}}{{end}}">下一页</a>
+            {{end}}
+
+            {{if not .Page.IsLast}}
+            <a role="button" class="join-item btn btn-outline" href="/admin/categories/{{.Data.ID}}?page={{.Page.TotalPages}}{{if ne .search ""}}&search={{.search}}{{end}}{{if ne .status ""}}&status={{.status}}{{end}}">尾页</a>
+            {{end}}
+        </div>
+    </div>
+</div>
+<script>
+// 删除视频确认
+function deleteVideo(id) {
+    if (confirm('确定要删除这个视频吗？此操作不可恢复。')) {
+        // 创建表单提交删除请求
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/admin/line-arts/' + id + '/delete';
+        
+        // 添加CSRF token（如果需要）
+        const csrfToken = document.querySelector('meta[name="csrf-token"]');
+        if (csrfToken) {
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = '_token';
+            csrfInput.value = csrfToken.getAttribute('content');
+            form.appendChild(csrfInput);
+        }
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
+}
+</script>
