@@ -480,7 +480,6 @@ func Video1PageHandler(c *fiber.Ctx) error {
 	}
 
 	// 获取频道文本数据（用于字幕显示）
-	var channelTexts []models.ChannelText
 	var channelText models.ChannelText
 	channelParam := c.Query("channel", "0")
 	channelParamInt := 0
@@ -490,13 +489,11 @@ func Video1PageHandler(c *fiber.Ctx) error {
 		}
 	}
 	log.Printf("正在获取视频 %s 的频道 %s 数据，转换后的整数: %d", video.ID, channelParam, channelParamInt)
-	err = database.DB.Where("video_id = ? AND channel = ?", video.ID, channelParam).Preload("Sentences").First(&channelText).Error
+	err = database.DB.Where("video_id = ? AND channel = ?", video.ID, channelParam).Preload("Sentences.MyWords.InnerWords").First(&channelText).Error
 	if err != nil {
 		log.Printf("获取指定频道文本数据失败: %v", err)
-		channelTexts = []models.ChannelText{}
 	} else {
 		log.Printf("成功获取频道数据，句子数量: %d", len(channelText.Sentences))
-		channelTexts = []models.ChannelText{channelText}
 	}
 
 	return c.Render("video1", fiber.Map{
@@ -504,7 +501,7 @@ func Video1PageHandler(c *fiber.Ctx) error {
 		"userName":       userName,
 		"page":           "video1",
 		"video":          video,
-		"channelTexts":   channelTexts,
+		"channelText":    channelText,
 		"channelCount":   channelCount,
 		"channelIndices": channelIndices,
 		"channelParam":   channelParamInt,

@@ -1,3 +1,12 @@
+// ========================================
+// 视频播放器脚本 v2.6 - 修复单词时间偏移问题
+// 加载时间: 2024-12-19
+// 修复: 单词offset是绝对时间,需要转换为相对时间
+// ========================================
+// 控制台调试开关 - 设置为false可以关闭大部分调试日志
+const DEBUG_MODE = false;
+console.log('🎬 视频播放器脚本 v2.6 加载成功 - 修复单词时间偏移!');
+
 // 全局变量 - 简化为只显示当前播放的句子
 let currentSentenceIndex = 0;
 let currentWordIndex = 0;
@@ -7,26 +16,40 @@ let currentSentenceKeywords = []; // 当前句子的关键词
 let currentActiveKeyword = null; // 当前激活的关键词
 let keywordDetailTimeout = null; // 关键词详情显示定时器
 let serverKeywords = []; // 服务端提供的关键词数据
+let retryCount = 0; // 重试计数器
+let maxRetries = 3; // 最大重试次数
+
+// 全局错误处理 - 捕获429错误
+window.addEventListener('error', function(e) {
+    if (e.message && e.message.includes('429')) {
+        console.warn('检测到429错误（请求过多），建议等待后重试');
+        // 可以在这里显示用户友好的提示
+    }
+});
 
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('DOM Content Loaded'); // 调试: 确认事件触发
+    if (DEBUG_MODE) console.log('=== 视频播放器初始化开始 (v2.6) ===');
     
     const videoPlayer = document.getElementById('videoPlayer');
     
     // 初始化视频渲染参数
     initializeVideoSettings();
     
-    // 调试：检查句子元素
+    // 获取句子元素
     window.sentenceItems = document.querySelectorAll('.sentence-item');
-    console.log('Found sentence items:', window.sentenceItems.length);
+    if (DEBUG_MODE) console.log('Found sentence items:', window.sentenceItems.length);
+    
+    // 对句子元素按时间排序
+    window.sentenceItems = Array.from(window.sentenceItems).sort((a, b) => {
+        const timeA = parseFloat(a.dataset.startTime) / 1000;
+        const timeB = parseFloat(b.dataset.startTime) / 1000;
+        return timeA - timeB;
+    });
+    if (DEBUG_MODE) console.log('✅ 句子元素已按时间排序 (v2.6)');
     
     // 初始化显示 - 显示第一句
     currentSentenceIndex = 0;
     currentWordIndex = 0;
-    
-    console.log('=== 初始化调试信息 ===');
-    console.log('初始句子索引:', currentSentenceIndex);
-    console.log('初始单词索引:', currentWordIndex);
     
     // 初始化声道数据
     initializeChannelData();
@@ -34,35 +57,16 @@ document.addEventListener('DOMContentLoaded', function() {
     // 初始化关键词数据
     initializeKeywordsFromServer();
     
-    // 调试：检查关键词数据
-    console.log('初始化后的关键词数据:');
-    console.log('allKeywords size:', allKeywords.size);
-    console.log('serverKeywords length:', serverKeywords.length);
-    console.log('channelText:', channelText);
-    console.log('allKeywords entries:', Array.from(allKeywords.entries()));
-    
-    // 检查DOM元素
-    console.log('DOM元素检查:');
-    console.log('句子项数量:', window.sentenceItems.length);
-    
-    if (window.sentenceItems.length > 0) {
-        console.log('句子项详情:');
-        window.sentenceItems.forEach((item, index) => {
-            const startTime = parseFloat(item.dataset.startTime) / 1000;
-            const endTime = parseFloat(item.dataset.endTime) / 1000;
-            console.log(`  句子${index}: ${startTime.toFixed(2)}s - ${endTime.toFixed(2)}s`);
-        });
-    }
-    
+    // 初始化句子显示
     updateCurrentSentence();
     updateWordHighlight();
     updateKeywordPanel();
     
-    console.log('=== 初始化完成 ===\n');
+    if (DEBUG_MODE) console.log('=== 初始化完成 ===\n');
 
     // 视频播放状态更新 - 添加节流控制
     let lastUpdateTime = 0;
-    const UPDATE_INTERVAL = 100; // 每100ms更新一次，避免过于频繁
+    const UPDATE_INTERVAL = 500; // 每500ms更新一次，避免过于频繁导致429错误
     
     videoPlayer.addEventListener('timeupdate', function() {
         const now = Date.now();
@@ -72,18 +76,17 @@ document.addEventListener('DOMContentLoaded', function() {
         lastUpdateTime = now;
         
         const currentTime = this.currentTime;
-        console.log('⏰ 视频时间更新:', currentTime.toFixed(2) + 's', '当前句子索引:', currentSentenceIndex);
         updateSentenceByTime(currentTime);
         updateWordByTime(currentTime);
     });
 
     // 视频播放事件
     videoPlayer.addEventListener('play', function() {
-        console.log('视频开始播放');
+        if (DEBUG_MODE) console.log('视频开始播放');
     });
 
     videoPlayer.addEventListener('pause', function() {
-        console.log('视频暂停');
+        if (DEBUG_MODE) console.log('视频暂停');
     });
 
     // 视频错误处理
@@ -103,7 +106,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     console.warn('视频加载被中止');
                     break;
                 case 2:
-                    console.warn('网络错误，可能是服务器返回429错误');
+                    console.warn('网络错误，可能是服务器返回429错误（请求过多）');
+                    console.warn('建议：等待几秒钟后重试，或刷新页面');
+                    
+                    // 对于429错误，自动重试
+                    if (retryCount < maxRetries) {
+                        console.log('检测到429错误，将在5秒后自动重试...');
+                        setTimeout(() => {
+                            retryVideo();
+                        }, 5000);
+                    }
                     break;
                 case 3:
                     console.warn('视频解码错误');
@@ -119,17 +131,19 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // 视频加载事件
     videoPlayer.addEventListener('loadstart', function() {
-        console.log('开始加载视频');
+        if (DEBUG_MODE) console.log('开始加载视频');
     });
 
     videoPlayer.addEventListener('canplay', function() {
-        console.log('视频可以开始播放');
+        if (DEBUG_MODE) console.log('视频可以开始播放');
         // 视频可以播放时隐藏错误覆盖层
         hideVideoErrorOverlay();
+        // 重置重试计数器
+        retryCount = 0;
     });
 
     videoPlayer.addEventListener('waiting', function() {
-        console.log('视频缓冲中...');
+        if (DEBUG_MODE) console.log('视频缓冲中...');
     });
 
     // 绑定按钮事件 - 安全地添加事件监听器
@@ -273,36 +287,65 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // 显示视频错误覆盖层
 function showVideoErrorOverlay() {
-    const overlay = document.getElementById('videoErrorOverlay');
+    const overlay = document.getElementById('errorOverlay');
     if (overlay) {
         overlay.classList.remove('hidden');
+        updateRetryInfo();
     }
 }
 
 // 隐藏视频错误覆盖层
 function hideVideoErrorOverlay() {
-    const overlay = document.getElementById('videoErrorOverlay');
+    const overlay = document.getElementById('errorOverlay');
     if (overlay) {
         overlay.classList.add('hidden');
     }
 }
 
+// 更新重试信息
+function updateRetryInfo() {
+    const retryInfoElement = document.getElementById('retryInfo');
+    if (retryInfoElement) {
+        if (retryCount < maxRetries) {
+            retryInfoElement.textContent = `系统将自动重试... (${retryCount}/${maxRetries})`;
+        } else {
+            retryInfoElement.textContent = '已达到最大重试次数，请手动刷新页面';
+        }
+    }
+}
+
 // 重试视频加载
 function retryVideo() {
-    console.log('用户点击重试视频加载');
+    if (retryCount >= maxRetries) {
+        console.error('已达到最大重试次数，请手动刷新页面');
+        alert('视频加载失败次数过多，请刷新页面重试');
+        return;
+    }
+    
+    retryCount++;
+    console.log(`重试视频加载 (第${retryCount}次)`);
+    updateRetryInfo(); // 更新重试信息显示
+    
     const videoPlayer = document.getElementById('videoPlayer');
     if (videoPlayer) {
-        // 隐藏错误覆盖层
-        hideVideoErrorOverlay();
+        // 等待一段时间再重试，避免429错误
+        const waitTime = retryCount * 2000; // 递增等待时间
+        console.log(`等待 ${waitTime/1000} 秒后重试...`);
         
-        // 重新加载视频
-        videoPlayer.load();
-        
-        // 尝试播放
-        videoPlayer.play().catch(error => {
-            console.warn('自动播放失败:', error);
-            // 如果自动播放失败，不显示错误覆盖层，让用户手动点击播放
-        });
+        setTimeout(() => {
+            console.log('开始重新加载视频');
+            // 隐藏错误覆盖层
+            hideVideoErrorOverlay();
+            
+            // 重新加载视频
+            videoPlayer.load();
+            
+            // 尝试播放
+            videoPlayer.play().catch(error => {
+                console.warn('自动播放失败:', error);
+                // 如果自动播放失败，不显示错误覆盖层，让用户手动点击播放
+            });
+        }, waitTime);
     }
 }
 
@@ -337,7 +380,7 @@ function updateSentenceByTime(currentTime) {
     const sentenceElements = window.sentenceItems || document.querySelectorAll('.sentence-item');
     
     if (sentenceElements.length === 0) {
-        console.log('没有找到句子元素');
+        if (DEBUG_MODE) console.log('没有找到句子元素');
         return;
     }
     
@@ -348,15 +391,15 @@ function updateSentenceByTime(currentTime) {
         const startTime = parseFloat(item.dataset.startTime) / 1000; // 转换为秒
         const endTime = parseFloat(item.dataset.endTime) / 1000; // 转换为秒
         
-        console.log(`句子${i}: 时间范围 ${startTime.toFixed(2)}s - ${endTime.toFixed(2)}s, 当前时间: ${currentTime.toFixed(2)}s`);
-        
         // 调整时间范围判断，确保字幕能正确切换
         if (currentTime >= startTime && currentTime <= endTime) {
             if (currentSentenceIndex !== i) {
-                console.log(`切换到句子 ${i}, 时间: ${currentTime.toFixed(2)}s`);
+                if (DEBUG_MODE) console.log(`切换到句子 ${i}, 时间: ${currentTime.toFixed(2)}s`);
                 currentSentenceIndex = i;
                 updateCurrentSentence();
                 updateKeywordPanel(); // 更新关键词面板
+                // 立即更新单词高亮
+                updateWordByTime(currentTime);
             }
             foundSentence = true;
             break;
@@ -390,10 +433,12 @@ function updateSentenceByTime(currentTime) {
         }
         
         if (closestIndex !== -1 && closestIndex !== currentSentenceIndex) {
-            console.log(`未找到精确匹配，切换到最接近的句子 ${closestIndex}, 距离: ${minDistance.toFixed(2)}s`);
+            if (DEBUG_MODE) console.log(`切换到最接近的句子 ${closestIndex}, 距离: ${minDistance.toFixed(2)}s`);
             currentSentenceIndex = closestIndex;
             updateCurrentSentence();
             updateKeywordPanel();
+            // 立即更新单词高亮
+            updateWordByTime(currentTime);
         }
     }
 }
@@ -401,7 +446,10 @@ function updateSentenceByTime(currentTime) {
 // 根据时间更新当前单词
 function updateWordByTime(currentTime) {
     const currentSentenceElement = document.getElementById('currentSentence');
-    if (!currentSentenceElement) return;
+    if (!currentSentenceElement) {
+        if (DEBUG_MODE) console.log('❌ 未找到当前句子元素，跳过单词高亮');
+        return;
+    }
     
     const sentenceStartTime = parseFloat(currentSentenceElement.dataset.startTime) / 1000; // 转换为秒
     const relativeTime = currentTime - sentenceStartTime;
@@ -414,31 +462,30 @@ function updateWordByTime(currentTime) {
     });
     
     // 高亮当前时间的单词
+    let foundActiveWord = false;
     for (let i = 0; i < wordItems.length; i++) {
         const wordItem = wordItems[i];
-        const wordOffset = parseFloat(wordItem.dataset.offset) / 1000; // 转换为秒
-        const wordDuration = parseFloat(wordItem.dataset.duration) / 1000; // 转换为秒
-        const wordEnd = wordOffset + wordDuration;
+        const wordAbsoluteOffset = parseFloat(wordItem.dataset.offset) / 1000; // 绝对时间（相对于视频开始）
+        const wordDuration = parseFloat(wordItem.dataset.duration) / 1000; // 持续时间
+        const wordRelativeOffset = wordAbsoluteOffset - sentenceStartTime; // 转换为相对于句子开始的时间
+        const wordRelativeEnd = wordRelativeOffset + wordDuration; // 相对结束时间
         
-        if (relativeTime >= wordOffset && relativeTime <= wordEnd) {
+        if (relativeTime >= wordRelativeOffset && relativeTime <= wordRelativeEnd) {
             // 高亮当前单词
             wordItem.classList.add('active-word');
+            foundActiveWord = true;
             
             if (currentWordIndex !== i) {
                 currentWordIndex = i;
-                console.log('当前单词索引:', i, '单词:', wordItem.textContent.trim());
                 
                 // 检查是否是关键词，如果是则显示详情
                 const isKeyword = wordItem.dataset.keyword === 'true';
                 const wordText = wordItem.textContent.trim();
                 
-                console.log('检查单词:', wordText, '是否为关键词:', isKeyword, 'dataset.keyword:', wordItem.dataset.keyword);
-                
                 if (isKeyword && wordText) {
-                    console.log('显示关键词详情:', wordText);
+                    if (DEBUG_MODE) console.log('显示关键词详情:', wordText);
                     showKeywordDetail(wordText, wordItem);
                 } else {
-                    console.log('隐藏关键词详情，当前单词:', wordText);
                     hideKeywordDetail();
                 }
             }
@@ -446,14 +493,44 @@ function updateWordByTime(currentTime) {
         }
     }
     
-    // 更新关键词面板的时间轴显示
+    // 如果没找到匹配的单词，尝试找到最接近的单词
+    if (!foundActiveWord) {
+        let closestWordIndex = -1;
+        let minDistance = Infinity;
+        
+        for (let i = 0; i < wordItems.length; i++) {
+            const wordItem = wordItems[i];
+            const wordAbsoluteOffset = parseFloat(wordItem.dataset.offset) / 1000;
+            const wordDuration = parseFloat(wordItem.dataset.duration) / 1000;
+            const wordRelativeOffset = wordAbsoluteOffset - sentenceStartTime; // 转换为相对时间
+            const wordRelativeEnd = wordRelativeOffset + wordDuration;
+            
+            let distance;
+            if (relativeTime < wordRelativeOffset) {
+                distance = wordRelativeOffset - relativeTime;
+            } else if (relativeTime > wordRelativeEnd) {
+                distance = relativeTime - wordRelativeEnd;
+            } else {
+                distance = 0; // 在范围内
+            }
+            
+            if (distance < minDistance) {
+                minDistance = distance;
+                closestWordIndex = i;
+            }
+        }
+        
+        if (closestWordIndex !== -1) {
+            const closestWord = wordItems[closestWordIndex];
+            closestWord.classList.add('active-word');
+            currentWordIndex = closestWordIndex;
+        }
+    }
 }
 
-// 更新当前句子显示 - 只显示3个句子：上一句、当前句子、下一句
+// 更新当前句子显示 - 只显示1个句子：当前句子
 function updateCurrentSentence() {
     const sentenceElements = window.sentenceItems || document.querySelectorAll('.sentence-item');
-    console.log('updateCurrentSentence called, sentence items:', sentenceElements.length);
-    console.log('Current sentence index:', currentSentenceIndex);
     
     if (sentenceElements.length === 0) {
         // 如果没有句子数据，显示默认信息
@@ -473,65 +550,46 @@ function updateCurrentSentence() {
         item.classList.add('hidden');
         item.classList.remove('show-normal', 'show-current');
         item.removeAttribute('id');
-        item.style.display = 'none'; // 强制隐藏
+        item.style.display = 'none';
+        item.style.visibility = 'hidden';
+        item.style.opacity = '0';
     });
     
     // 句子切换时隐藏关键词详情
     hideKeywordDetail();
     
-    // 只显示3个句子：上一句、当前句子、下一句
-    let startIdx = Math.max(0, currentSentenceIndex - 1);
-    let endIdx = Math.min(sentenceElements.length - 1, currentSentenceIndex + 1);
+    // 重置单词索引
+    currentWordIndex = 0;
     
-    // 如果当前是第一个句子，不显示上一句
-    if (currentSentenceIndex === 0) {
-        startIdx = currentSentenceIndex;
-    }
-    
-    // 如果当前是最后一个句子，不显示下一句
-    if (currentSentenceIndex === sentenceElements.length - 1) {
-        endIdx = currentSentenceIndex;
-    }
-    
-    console.log('Showing sentences from', startIdx, 'to', endIdx, 'current index:', currentSentenceIndex);
-    
-    for (let i = startIdx; i <= endIdx; i++) {
-        const item = sentenceElements[i];
-        item.classList.remove('hidden');
-        item.style.display = 'block'; // 强制显示
-        console.log('Showing sentence', i, 'element:', item);
+    // 只显示当前句子
+    const currentItem = sentenceElements[currentSentenceIndex];
+    if (currentItem) {
+        currentItem.classList.remove('hidden');
+        currentItem.classList.add('show-current');
+        currentItem.id = 'currentSentence';
+        currentItem.style.display = 'block';
+        currentItem.style.visibility = 'visible';
+        currentItem.style.opacity = '1';
         
-        if (i === currentSentenceIndex) {
-            // 当前句子 - 突出显示
-            item.classList.add('show-current');
-            item.id = 'currentSentence';
-            
-            // 更新时间范围和索引
-            const startTime = parseFloat(item.dataset.startTime) / 1000; // 转换为秒
-            const endTime = parseFloat(item.dataset.endTime) / 1000; // 转换为秒
-            
-            // 安全地更新元素，如果元素不存在则跳过
-            const currentTimeRangeElement = document.getElementById('currentTimeRange');
-            if (currentTimeRangeElement) {
-                currentTimeRangeElement.textContent = 
-                    `${formatTime(startTime)} - ${formatTime(endTime)}`;
-            }
-            
-            const sentenceIndexElement = document.getElementById('sentenceIndex');
-            if (sentenceIndexElement) {
-                sentenceIndexElement.textContent = 
-                    `句子 ${currentSentenceIndex + 1}/${sentenceElements.length}`;
-            }
-        } else {
-            // 上一句或下一句 - 普通样式
-            item.classList.add('show-normal');
+        // 更新时间范围和索引
+        const startTime = parseFloat(currentItem.dataset.startTime) / 1000;
+        const endTime = parseFloat(currentItem.dataset.endTime) / 1000;
+        
+        // 安全地更新元素
+        const currentTimeRangeElement = document.getElementById('currentTimeRange');
+        if (currentTimeRangeElement) {
+            currentTimeRangeElement.textContent = 
+                `${formatTime(startTime)} - ${formatTime(endTime)}`;
         }
-    }
-    
-    // 滚动到当前句子，使其居中
-    const currentElement = document.getElementById('currentSentence');
-    if (currentElement) {
-        currentElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        const sentenceIndexElement = document.getElementById('sentenceIndex');
+        if (sentenceIndexElement) {
+            sentenceIndexElement.textContent = 
+                `句子 ${currentSentenceIndex + 1}/${sentenceElements.length}`;
+        }
+        
+        // 滚动到当前句子，使其居中
+        currentItem.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 }
 
@@ -606,7 +664,7 @@ function changeChannel() {
     const channelSelect = document.getElementById('channelSelect');
     const selectedChannel = channelSelect.value;
     
-    console.log('切换声道:', selectedChannel);
+    if (DEBUG_MODE) console.log('切换声道:', selectedChannel);
     
     // 更新URL参数
     updateURLParameter('channel', selectedChannel);
@@ -622,7 +680,7 @@ function changeChannel() {
 // 初始化视频渲染参数
 function initializeVideoSettings() {
     // 可以在这里添加其他视频初始化设置
-    console.log('视频设置初始化完成');
+    if (DEBUG_MODE) console.log('视频设置初始化完成');
 }
 
 // 更新URL参数
@@ -634,7 +692,7 @@ function updateURLParameter(param, value) {
 
 // 单词选择功能 - 参考sentence_detail.gohtml
 function selectWord(wordId, wordIndex, offset, duration) {
-    console.log('选择单词:', wordId, '索引:', wordIndex, '偏移:', offset, '时长:', duration);
+    if (DEBUG_MODE) console.log('选择单词:', wordId, '索引:', wordIndex, '偏移:', offset, '时长:', duration);
     
     // 清除所有单词的高亮
     clearWordHighlights();
@@ -662,7 +720,7 @@ function clearWordHighlights() {
 function showWordDetails(wordId, wordIndex, offset, duration) {
     // 这里可以显示单词的详细信息
     // 比如音标、释义、例句等
-    console.log('显示单词详情:', {
+    if (DEBUG_MODE) console.log('显示单词详情:', {
         wordId: wordId,
         wordIndex: wordIndex,
         offset: offset,
@@ -679,16 +737,13 @@ function initializeChannelData() {
     if (channelDataScript) {
         try {
             channelText = JSON.parse(channelDataScript.textContent);
-            console.log('从服务端获取声道数据:', channelText);
-            if (channelText) {
-                console.log('声道:', channelText.Channel, '句子数量:', channelText.Sentences ? channelText.Sentences.length : 0);
-            }
+            if (DEBUG_MODE) console.log('从服务端获取声道数据:', channelText);
         } catch (error) {
             console.error('解析声道数据失败:', error);
             channelText = null;
         }
     } else {
-        console.warn('未找到声道数据');
+        if (DEBUG_MODE) console.warn('未找到声道数据');
         channelText = null;
     }
 }
@@ -703,34 +758,29 @@ function initializeKeywordsFromServer() {
     if (keywordsDataScript) {
         try {
             serverKeywords = JSON.parse(keywordsDataScript.textContent);
-            console.log('从服务端获取关键词数据:', serverKeywords);
             
             // 确保serverKeywords是数组
             if (!Array.isArray(serverKeywords)) {
-                console.warn('服务端关键词数据不是数组，重置为空数组');
+                if (DEBUG_MODE) console.warn('服务端关键词数据不是数组，重置为空数组');
                 serverKeywords = [];
             } else {
-                console.log('关键词数据长度:', serverKeywords.length);
-                
                 // 将服务端数据转换为Map格式
                 serverKeywords.forEach(keyword => {
                     if (keyword && keyword.text) {
                         allKeywords.set(keyword.text, keyword.count || 1);
-                        console.log('添加关键词到Map:', keyword.text, '次数:', keyword.count);
                     }
                 });
                 
-                console.log('关键词数据初始化完成，共', allKeywords.size, '个关键词');
+                if (DEBUG_MODE) console.log('关键词数据初始化完成，共', allKeywords.size, '个关键词');
             }
         } catch (error) {
             console.error('解析服务端关键词数据失败:', error);
-            console.error('原始数据:', keywordsDataScript.textContent);
-            serverKeywords = []; // 确保是数组
+            serverKeywords = [];
             // 如果服务端数据解析失败，回退到DOM提取方式
             initializeKeywordsFromDOM();
         }
     } else {
-        console.warn('未找到服务端关键词数据，使用DOM提取方式');
+        if (DEBUG_MODE) console.warn('未找到服务端关键词数据，使用DOM提取方式');
         initializeKeywordsFromDOM();
     }
 }
@@ -759,7 +809,7 @@ function initializeKeywordsFromDOM() {
         });
     });
     
-    console.log('从DOM初始化关键词数据:', allKeywords);
+    if (DEBUG_MODE) console.log('从DOM初始化关键词数据:', allKeywords);
 }
 
 // 更新关键词面板
@@ -772,11 +822,8 @@ function updateKeywordPanel() {
 
 // 显示关键词详情
 function showKeywordDetail(keywordText, wordElement) {
-    console.log('showKeywordDetail 被调用，关键词:', keywordText, '当前激活关键词:', currentActiveKeyword);
-    
     // 如果已经是当前关键词，不重复显示
     if (currentActiveKeyword === keywordText) {
-        console.log('关键词已经是当前激活的，跳过显示');
         return;
     }
     
@@ -784,11 +831,9 @@ function showKeywordDetail(keywordText, wordElement) {
     
     const detailContainer = document.getElementById('currentKeywordDetail');
     if (!detailContainer) {
-        console.error('未找到关键词详情容器');
+        if (DEBUG_MODE) console.error('未找到关键词详情容器');
         return;
     }
-    
-    console.log('开始显示关键词详情:', keywordText);
     
     // 获取关键词的详细信息
     const wordId = wordElement.dataset.wordId;
@@ -914,8 +959,6 @@ function showKeywordDetail(keywordText, wordElement) {
     if (keywordDetailTimeout) {
         clearTimeout(keywordDetailTimeout);
     }
-    
-    console.log('显示关键词详情:', keywordText);
 }
 
 // 隐藏关键词详情
@@ -936,8 +979,6 @@ function hideKeywordDetail() {
     `;
     
     detailContainer.classList.remove('keyword-detail-active');
-    
-    console.log('隐藏关键词详情');
 }
 
 
@@ -971,13 +1012,13 @@ function toggleFavorite(keyword) {
         starIcon.classList.remove('fas');
         starIcon.classList.add('far');
         starBtn.style.backgroundColor = '';
-        console.log('取消收藏:', keyword.text);
+        if (DEBUG_MODE) console.log('取消收藏:', keyword.text);
     } else {
         // 添加收藏
         starIcon.classList.remove('far');
         starIcon.classList.add('fas');
         starBtn.style.backgroundColor = '#fef3c7';
-        console.log('添加收藏:', keyword.text);
+        if (DEBUG_MODE) console.log('添加收藏:', keyword.text);
     }
 }
 
@@ -991,7 +1032,7 @@ function playWordAudio(keyword) {
     playIcon.classList.add('fa-pause');
     playBtn.style.backgroundColor = '#10b981';
     
-    console.log('播放单词音频:', keyword.text);
+    if (DEBUG_MODE) console.log('播放单词音频:', keyword.text);
     
     // 模拟播放完成
     setTimeout(() => {

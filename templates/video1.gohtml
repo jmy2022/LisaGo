@@ -56,10 +56,16 @@
                         <div class="text-center text-white p-8">
                             <i class="fas fa-exclamation-triangle text-6xl mb-4"></i>
                             <h3 class="text-xl font-semibold mb-2">视频加载失败</h3>
-                            <p class="text-gray-300 mb-4">网络连接异常或服务器繁忙，请稍后重试</p>
-                            <button onclick="location.reload()" class="btn btn-primary">
-                                <i class="fas fa-redo mr-2"></i>重新加载
-                            </button>
+                            <p class="text-gray-300 mb-2">网络连接异常或服务器繁忙（429错误）</p>
+                            <p class="text-gray-400 text-sm mb-4" id="retryInfo">系统将自动重试...</p>
+                            <div class="flex gap-3 justify-center">
+                                <button id="retryVideoBtn" class="btn btn-primary">
+                                    <i class="fas fa-redo mr-2"></i>手动重试
+                                </button>
+                                <button onclick="location.reload()" class="btn btn-secondary">
+                                    <i class="fas fa-refresh mr-2"></i>刷新页面
+                                </button>
+                            </div>
                         </div>
                     </div>
                     
@@ -207,7 +213,20 @@
     </div>
 </div>
 
-<script src="/static/video1.js"></script>
+<!-- 强制清除缓存 -->
+<script>
+    console.log('🔄 强制清除缓存 - 加载最新版本');
+    // 清除可能的缓存
+    if ('caches' in window) {
+        caches.keys().then(function(names) {
+            for (let name of names) {
+                caches.delete(name);
+            }
+        });
+    }
+</script>
+<script src="/static/test_version.js"></script>
+        <script src="/static/video1.js?v=2.6&t=" + Date.now()></script>
 <script id="channel-data" type="application/json">
 {{if .channelText}}{{json .channelText}}{{else}}null{{end}}
 </script>
@@ -216,46 +235,9 @@
 </script>
 
 <style>
-/* 句子样式切换 - 使用 Tailwind CSS 类 */
+/* 句子样式 - 只显示当前句子 */
 .sentence-item {
-    @apply transition-all duration-300 ease-in-out opacity-0 transform translate-y-2;
-}
-
-.sentence-item.visible {
-    @apply opacity-100 translate-y-0;
-}
-
-.sentence-item.hidden {
-    @apply hidden;
-}
-
-/* 句子样式控制 */
-.sentence-item .normal-sentence {
-    @apply hidden;
-}
-
-.sentence-item .current-sentence {
-    @apply block;
-}
-
-.sentence-item.show-normal .normal-sentence {
-    @apply block;
-}
-
-.sentence-item.show-normal .current-sentence {
-    @apply hidden;
-}
-
-.sentence-item.show-current .normal-sentence {
-    @apply hidden;
-}
-
-.sentence-item.show-current .current-sentence {
-    @apply block;
-}
-
-/* 防止溢出样式 */
-.sentence-item {
+    @apply transition-all duration-300 ease-in-out;
     width: 100%;
     max-width: 100%;
     overflow: hidden;
@@ -263,6 +245,45 @@
     overflow-wrap: break-word;
 }
 
+.sentence-item.hidden {
+    @apply hidden;
+    display: none !important;
+}
+
+/* 当前句子显示样式 */
+.sentence-item.show-current {
+    @apply opacity-100;
+    animation: sentenceFadeIn 0.3s ease-in-out;
+    display: block !important;
+}
+
+@keyframes sentenceFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.sentence-item .current-sentence {
+    @apply block;
+}
+
+/* 当前句子强调样式 */
+.sentence-item.show-current .current-sentence {
+    @apply bg-blue-50 border-2 border-blue-300 shadow-md;
+    position: relative;
+    z-index: 10;
+}
+
+.sentence-item.show-current .current-sentence .english-sentence {
+    @apply text-blue-900 font-bold;
+}
+
+/* 防止溢出样式 */
 .current-sentence {
     width: 100%;
     max-width: 100%;
@@ -280,65 +301,27 @@
     hyphens: auto;
 }
 
+/* 单词样式 */
 .word-item {
+    @apply transition-all duration-200 ease-in-out cursor-pointer;
     display: inline-block;
     max-width: 100%;
     word-wrap: break-word;
     overflow-wrap: break-word;
 }
 
-/* 句子强调样式 */
-.sentence-item.show-current .current-sentence {
-    @apply bg-blue-50 border-2 border-blue-300 shadow-md;
-    transform: scale(1.02);
-    margin: 0 auto;
-    position: relative;
-    z-index: 10;
-}
-
-.sentence-item.show-current .current-sentence .english-sentence {
-    @apply text-blue-900 font-bold;
-}
-
-.sentence-item.show-normal .current-sentence {
-    @apply bg-transparent border-0 shadow-none;
-    transform: scale(1);
-    margin: 0;
-    transition: all 0.3s ease-in-out;
-}
-
-.sentence-item.show-normal .current-sentence .english-sentence {
-    @apply text-gray-400 text-sm;
-}
-
-.sentence-item.show-normal .current-sentence .chinese-sentence {
-    @apply hidden;
-}
-
-.sentence-item.show-normal .current-sentence .grid {
-    @apply grid-cols-1;
-}
-
-.sentence-item.show-normal .current-sentence .flex.items-center {
-    @apply hidden;
-}
-
-/* 单词高亮增强 - 简化版 */
-.sentence-item.show-current .word-item.keyword-highlighted {
-    @apply bg-yellow-300 font-semibold text-yellow-800;
-}
-
-/* 单词高亮样式 - 使用 Tailwind CSS 类 */
-.word-item {
-    @apply transition-all duration-200 ease-in-out cursor-pointer;
-}
-
 .word-item:hover {
     @apply bg-yellow-100 transform scale-105;
 }
 
+/* 单词高亮 - 关键词 */
 .word-item.keyword-highlighted {
-    @apply bg-yellow-200 text-yellow-800 font-semibold shadow-sm;
+    @apply bg-yellow-300 font-semibold text-yellow-800 shadow-sm;
+}
+
+/* 强制只显示一个句子 - 确保其他句子被隐藏 */
+.sentence-item:not(.show-current) {
+    display: none !important;
 }
 
 /* 关键词卡片样式 - 使用 DaisyUI 类 */

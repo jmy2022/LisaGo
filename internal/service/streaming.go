@@ -55,7 +55,7 @@ func NewStreamingService(workPath string) *StreamingService {
 		workPath: workPath,
 		rateLimit: &RateLimiter{
 			requests: make(map[string][]time.Time),
-			limit:    100, // 每分钟100个请求
+			limit:    1000, // 每分钟1000个请求，适合视频流媒体
 			window:   time.Minute,
 		},
 	}
